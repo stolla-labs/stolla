@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmt, pct, quorumProgress } from "./voteDisplay";
+import { fmt, pct, quorumProgress, voteAlignment } from "./voteDisplay";
 
 describe("pct", () => {
   it("returns 0 when the whole is zero (avoids division by zero)", () => {
@@ -78,5 +78,72 @@ describe("quorumProgress", () => {
 
   it.each([null, undefined, BigInt(0), -BigInt(1)])("marks missing or invalid quorum unavailable (%s)", (quorum) => {
     expect(quorumProgress(totals(BigInt(0)), quorum)).toMatchObject({ state: "unavailable", percent: null });
+  });
+});
+
+describe("voteAlignment", () => {
+  const totals = (forVotes: bigint, againstVotes: bigint, abstainVotes = BigInt(0)) => ({
+    for: forVotes,
+    against: againstVotes,
+    abstain: abstainVotes,
+    total: forVotes + againstVotes + abstainVotes,
+  });
+
+  it("stays hidden when totals are missing or zero, or userVote is unknown", () => {
+    expect(voteAlignment(null, 1).state).toBe("hidden");
+    expect(voteAlignment(totals(BigInt(0), BigInt(0), BigInt(0)), 1).state).toBe("hidden");
+    expect(voteAlignment(totals(BigInt(10), BigInt(2)), null).state).toBe("hidden");
+    expect(voteAlignment(totals(BigInt(10), BigInt(2)), undefined).state).toBe("hidden");
+  });
+
+  it("reports aligned when user matches For or Against majority", () => {
+    expect(voteAlignment(totals(BigInt(12), BigInt(4)), 1)).toMatchObject({
+      state: "aligned",
+      majority: "for",
+      label: "With current majority",
+    });
+    expect(voteAlignment(totals(BigInt(3), BigInt(9)), 0)).toMatchObject({
+      state: "aligned",
+      majority: "against",
+      label: "With current majority",
+    });
+  });
+
+  it("uses neutral copy when user ballot differs from majority", () => {
+    const result = voteAlignment(totals(BigInt(10), BigInt(2)), 0);
+    expect(result).toMatchObject({
+      state: "divergent",
+      majority: "for",
+      label: "Different from current majority",
+    });
+    expect(result.description).toContain("differs from the current For majority");
+  });
+
+  it("explains ties clearly", () => {
+    const result = voteAlignment(totals(BigInt(5), BigInt(5)), 1);
+    expect(result).toMatchObject({
+      state: "tied",
+      majority: "tie",
+      label: "For and Against are tied",
+    });
+    expect(result.description).toContain("tied");
+  });
+
+  it("handles abstain-only and abstain-heavy tallies", () => {
+    expect(voteAlignment(totals(BigInt(0), BigInt(0), BigInt(8)), 2)).toMatchObject({
+      state: "abstain-only",
+      majority: "none",
+      abstainDominant: true,
+    });
+    const heavy = voteAlignment(totals(BigInt(6), BigInt(4), BigInt(20)), 1);
+    expect(heavy).toMatchObject({
+      state: "aligned",
+      abstainDominant: true,
+    });
+    expect(heavy.description).toContain("Abstain currently represents the largest share");
+    expect(voteAlignment(totals(BigInt(8), BigInt(3), BigInt(2)), 2)).toMatchObject({
+      state: "abstained",
+      majority: "for",
+    });
   });
 });
