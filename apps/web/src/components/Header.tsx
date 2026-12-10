@@ -10,6 +10,7 @@ import { CommunitySwitcher } from "@/components/CommunitySwitcher";
 import { AppButton } from "@/components/ui/AppButton";
 
 const navItems = [
+  { href: "/explore", label: "Explore" },
   { href: "/communities", label: "Communities" },
   { href: "/activity", label: "Your activity" },
   { href: "/community", label: "Legacy collection" },
@@ -24,7 +25,9 @@ export function Header() {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
   const demoteWalletCta =
-    pathname === "/communities" || pathname.startsWith("/communities/");
+    pathname === "/explore" ||
+    pathname === "/communities" ||
+    pathname.startsWith("/communities/");
 
   useEffect(() => {
     if (!isMenuOpen) {
