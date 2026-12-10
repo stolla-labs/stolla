@@ -1,9 +1,12 @@
+import { StrKey } from "@stellar/stellar-sdk";
 import {
   PROPOSAL_METADATA_LIMITS,
   PROPOSAL_METADATA_PREFIX,
   PROPOSAL_METADATA_V2_PREFIX,
+  PROPOSAL_METADATA_V3_PREFIX,
 } from "./constants";
 import type {
+  ProposalCoAuthor,
   ProposalMetadata,
   ProposalMetadataDraft,
   ProposalMetadataErrors,
@@ -51,6 +54,24 @@ export function isProposalIdShape(value: string): boolean {
   return PROPOSAL_ID.test(value);
 }
 
+export function isValidCoAuthorAddress(value: string): boolean {
+  return StrKey.isValidEd25519PublicKey(value);
+}
+
+export function normalizeCoAuthors(
+  value: readonly ProposalCoAuthor[] | null | undefined,
+): ProposalCoAuthor[] {
+  if (!value || value.length === 0) return [];
+  const normalized: ProposalCoAuthor[] = [];
+  for (const entry of value) {
+    const address = entry.address.trim();
+    const label = entry.label?.trim() || null;
+    if (!address && !label) continue;
+    normalized.push({ address, label });
+  }
+  return normalized;
+}
+
 function tooLong(value: string, limit: number): boolean {
   return countUnicodeCharacters(value) > limit;
 }
@@ -64,6 +85,7 @@ export function validateProposalMetadataDraft(
   const body = draft.body.trim();
   const discussionUrl = normalizeDiscussionUrl(draft.discussionUrl);
   const supersedes = normalizeSupersedes(draft.supersedes);
+  const coAuthors = normalizeCoAuthors(draft.coAuthors);
 
   if (!title) errors.title = "Title is required.";
   else if (tooLong(title, PROPOSAL_METADATA_LIMITS.title)) {
@@ -94,32 +116,71 @@ export function validateProposalMetadataDraft(
       "Superseded proposal must be a 64-character proposal id (hex).";
   }
 
+  if (coAuthors.length > PROPOSAL_METADATA_LIMITS.coAuthors) {
+    errors.coAuthors = `At most ${PROPOSAL_METADATA_LIMITS.coAuthors} co-authors are supported.`;
+  } else if (coAuthors.length > 0) {
+    const seen = new Set<string>();
+    for (const coAuthor of coAuthors) {
+      if (!coAuthor.address) {
+        errors.coAuthors = "Each co-author requires a Stellar account address (G...).";
+        break;
+      }
+      if (!isValidCoAuthorAddress(coAuthor.address)) {
+        errors.coAuthors = `Invalid co-author address "${coAuthor.address}". Expected a Stellar G... address.`;
+        break;
+      }
+      if (seen.has(coAuthor.address)) {
+        errors.coAuthors = "Duplicate co-author addresses are not allowed.";
+        break;
+      }
+      seen.add(coAuthor.address);
+      if (
+        coAuthor.label &&
+        tooLong(coAuthor.label, PROPOSAL_METADATA_LIMITS.coAuthorLabel)
+      ) {
+        errors.coAuthors = `Co-author labels must be ${PROPOSAL_METADATA_LIMITS.coAuthorLabel} characters or fewer.`;
+        break;
+      }
+    }
+  }
+
   if (
     !errors.title &&
     !errors.summary &&
     !errors.body &&
     !errors.discussionUrl &&
-    !errors.supersedes
+    !errors.supersedes &&
+    !errors.coAuthors
   ) {
-    /* Measured as the envelope that will actually be written — v2 only when
-       there is a link to record, so the extra key never charges a proposal
-       that has none. */
-    const envelope = supersedes
-      ? `${PROPOSAL_METADATA_V2_PREFIX}${JSON.stringify({
-          version: 2,
-          title,
-          summary,
-          body,
-          discussionUrl,
-          supersedes,
-        })}`
-      : `${PROPOSAL_METADATA_PREFIX}${JSON.stringify({
-          version: 1,
-          title,
-          summary,
-          body,
-          discussionUrl,
-        })}`;
+    /* Measured as the envelope that will actually be written — v3 when co-authors
+       exist, v2 when supersedes exists, v1 otherwise. */
+    const envelope =
+      coAuthors.length > 0
+        ? `${PROPOSAL_METADATA_V3_PREFIX}${JSON.stringify({
+            version: 3,
+            title,
+            summary,
+            body,
+            discussionUrl,
+            supersedes,
+            coAuthors,
+          })}`
+        : supersedes
+          ? `${PROPOSAL_METADATA_V2_PREFIX}${JSON.stringify({
+              version: 2,
+              title,
+              summary,
+              body,
+              discussionUrl,
+              supersedes,
+            })}`
+          : `${PROPOSAL_METADATA_PREFIX}${JSON.stringify({
+              version: 1,
+              title,
+              summary,
+              body,
+              discussionUrl,
+            })}`;
     if (
       new TextEncoder().encode(envelope).byteLength >
       PROPOSAL_METADATA_LIMITS.envelopeBytes
@@ -131,7 +192,7 @@ export function validateProposalMetadataDraft(
   return errors;
 }
 
-/** Normalizes to v2 when there is a link to record, and to v1 when there is not. */
+/** Normalizes to v3 when co-authors exist, v2 when supersedes exists, and v1 otherwise. */
 export function normalizeProposalMetadataDraft(
   draft: ProposalMetadataDraft,
 ): ProposalMetadata {
@@ -142,7 +203,11 @@ export function normalizeProposalMetadataDraft(
     discussionUrl: normalizeDiscussionUrl(draft.discussionUrl),
   };
   const supersedes = normalizeSupersedes(draft.supersedes);
+  const coAuthors = normalizeCoAuthors(draft.coAuthors);
 
+  if (coAuthors.length > 0) {
+    return { version: 3, ...common, supersedes, coAuthors };
+  }
   return supersedes
     ? { version: 2, ...common, supersedes }
     : { version: 1, ...common };
@@ -150,8 +215,16 @@ export function normalizeProposalMetadataDraft(
 
 /** The forward supersede link of any envelope version. v1 never has one. */
 export function supersedesOf(metadata: ProposalMetadata | null | undefined): string | null {
-  if (!metadata || metadata.version !== 2) return null;
+  if (!metadata || (metadata.version !== 2 && metadata.version !== 3)) return null;
   return metadata.supersedes;
+}
+
+/** Co-authors attached to a proposal envelope. v1 and v2 always return []. */
+export function coAuthorsOf(
+  metadata: ProposalMetadata | null | undefined,
+): ProposalCoAuthor[] {
+  if (!metadata || metadata.version !== 3) return [];
+  return metadata.coAuthors;
 }
 
 export function hasProposalMetadataErrors(

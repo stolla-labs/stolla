@@ -25,16 +25,39 @@ export type ProposalMetadataV2 = {
   supersedes: string | null;
 };
 
-/** Any envelope version a reader accepts. */
-export type ProposalMetadata = ProposalMetadataV1 | ProposalMetadataV2;
+export type ProposalCoAuthor = {
+  address: string;
+  label: string | null;
+};
 
 /**
- * `supersedes` is optional so every existing caller that builds a draft from
- * title/summary/body/discussionUrl still type-checks, and a stored draft
- * written before this field existed still restores.
+ * v3: v2 plus optional co-author entries (address + optional label).
+ * Co-authors provide contributor credit and carry no on-chain proposer rights.
+ */
+export type ProposalMetadataV3 = {
+  version: 3;
+  title: string;
+  summary: string;
+  body: string;
+  discussionUrl: string | null;
+  supersedes: string | null;
+  coAuthors: ProposalCoAuthor[];
+};
+
+/** Any envelope version a reader accepts. */
+export type ProposalMetadata =
+  | ProposalMetadataV1
+  | ProposalMetadataV2
+  | ProposalMetadataV3;
+
+/**
+ * `supersedes` and `coAuthors` are optional so every existing caller that
+ * builds a draft from title/summary/body/discussionUrl still type-checks,
+ * and a stored draft written before these fields existed still restores.
  */
 export type ProposalMetadataDraft = Omit<ProposalMetadataV1, "version"> & {
   supersedes?: string | null;
+  coAuthors?: ProposalCoAuthor[];
 };
 
 export type ProposalMetadataField = keyof ProposalMetadataDraft;

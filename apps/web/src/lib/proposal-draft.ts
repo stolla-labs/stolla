@@ -17,12 +17,16 @@ function isBlank(value: string | null): boolean {
 
 /** A draft with nothing meaningfully entered is treated as empty — never worth saving or restoring. */
 export function isEmptyProposalDraft(draft: ProposalMetadataDraft): boolean {
+  const hasCoAuthor = (draft.coAuthors ?? []).some(
+    (entry) => !isBlank(entry.address) || !isBlank(entry.label),
+  );
   return (
     isBlank(draft.title) &&
     isBlank(draft.summary) &&
     isBlank(draft.body) &&
     isBlank(draft.discussionUrl) &&
-    isBlank(draft.supersedes ?? null)
+    isBlank(draft.supersedes ?? null) &&
+    !hasCoAuthor
   );
 }
 
@@ -38,7 +42,16 @@ function isValidDraftShape(value: unknown): value is ProposalMetadataDraft {
        existed — those drafts must still restore. */
     (draft.supersedes === undefined ||
       draft.supersedes === null ||
-      typeof draft.supersedes === "string")
+      typeof draft.supersedes === "string") &&
+    (draft.coAuthors === undefined ||
+      (Array.isArray(draft.coAuthors) &&
+        draft.coAuthors.every(
+          (entry) =>
+            Boolean(entry) &&
+            typeof entry === "object" &&
+            typeof entry.address === "string" &&
+            (entry.label === null || entry.label === undefined || typeof entry.label === "string"),
+        )))
   );
 }
 

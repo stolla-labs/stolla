@@ -41,6 +41,7 @@ import {
   hasProposalMetadataErrors,
   serializeProposalMetadata,
   validateProposalMetadataDraft,
+  type ProposalCoAuthor,
   type ProposalMetadataDraft,
   type ProposalMetadataErrors,
   type ProposalMetadataField,
@@ -288,6 +289,21 @@ export default function ProposalsPage() {
     });
   }
 
+  function updateCoAuthors(coAuthors: ProposalCoAuthor[]) {
+    setMetadataDraft((current) => {
+      const next = { ...current, coAuthors };
+      if (contractIds.governor) writeProposalDraft(contractIds.governor, next);
+      return next;
+    });
+    setMetadataErrors((current) => {
+      if (!current.coAuthors && !current.envelope) return current;
+      const next = { ...current };
+      delete next.coAuthors;
+      delete next.envelope;
+      return next;
+    });
+  }
+
   function continueDraft() {
     if (!savedDraft) return;
     setMetadataDraft(savedDraft);
@@ -312,6 +328,7 @@ export default function ProposalsPage() {
       body: metadataDraft.body,
       discussionUrl: metadataDraft.discussionUrl,
       supersedes: metadataDraft.supersedes ?? null,
+      coAuthors: metadataDraft.coAuthors ?? [],
     };
     const nextErrors = validateProposalMetadataDraft(draftSnapshot);
     const linkProblem = draftSnapshot.supersedes
@@ -471,6 +488,7 @@ export default function ProposalsPage() {
                 errors={metadataErrors}
                 supersedesCaution={supersedesCaution}
                 onChange={updateMetadataField}
+                onCoAuthorsChange={updateCoAuthors}
               />
             </div>
           )}
