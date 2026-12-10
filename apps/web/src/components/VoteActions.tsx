@@ -1,11 +1,14 @@
 "use client";
 
+import { FirstVoteSponsorNotice } from "@/components/voting/FirstVoteSponsorNotice";
+import type { SponsorshipEligibility } from "@/lib/voting/fee-sponsorship";
 import { VOTE_OPTIONS, type VoteType } from "./voteOptions.mjs";
 
 type VoteActionsProps = {
   disabled: boolean;
   pendingVote: VoteType | null;
   onVote: (voteType: VoteType) => void;
+  sponsorEligibility?: SponsorshipEligibility;
 };
 
 const voteStyles: Record<VoteType, string> = {
@@ -18,11 +21,13 @@ export function VoteActions({
   disabled,
   pendingVote,
   onVote,
+  sponsorEligibility,
 }: VoteActionsProps) {
   const isSubmitting = pendingVote !== null;
 
   return (
-    <div
+    <div className="w-full sm:w-auto">
+      <div
       aria-label="Vote options"
       className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto sm:flex-row sm:gap-2"
       role="group"
@@ -53,6 +58,10 @@ export function VoteActions({
           </button>
         );
       })}
+      </div>
+      {sponsorEligibility ? (
+        <FirstVoteSponsorNotice eligibility={sponsorEligibility} />
+      ) : null}
     </div>
   );
 }
