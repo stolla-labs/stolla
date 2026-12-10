@@ -375,6 +375,12 @@ export default function CommunityDetailPage() {
         >
           Membership actions
         </AppLinkButton>
+        <AppLinkButton
+          href={`/communities/${record.id}/claim`}
+          tone="secondary"
+        >
+          Claim NFT
+        </AppLinkButton>
       </div>
 
       <section
