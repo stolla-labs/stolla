@@ -2,6 +2,7 @@ import {
   PROPOSAL_METADATA_LIMITS,
   PROPOSAL_METADATA_PREFIX,
   PROPOSAL_METADATA_V2_PREFIX,
+  PROPOSAL_METADATA_V3_PREFIX,
 } from "./constants";
 import type { ProposalMetadataDraft } from "./types";
 import {
@@ -13,11 +14,6 @@ import {
 /**
  * Serialize using a fixed key order so identical Unicode input is
  * deterministic.
- *
- * The version written is decided by the content, not by the caller: v2 when
- * the draft records a supersede link, and v1 when it does not. That keeps the
- * envelope a v1 reader cannot parse off every proposal that has nothing extra
- * to say — see `PROPOSAL_METADATA_V2_PREFIX`.
  */
 export function serializeProposalMetadata(draft: ProposalMetadataDraft): string {
   const errors = validateProposalMetadataDraft(draft);
@@ -27,22 +23,32 @@ export function serializeProposalMetadata(draft: ProposalMetadataDraft): string 
 
   const metadata = normalizeProposalMetadataDraft(draft);
   const envelope =
-    metadata.version === 2
-      ? `${PROPOSAL_METADATA_V2_PREFIX}${JSON.stringify({
-          version: 2,
+    metadata.version === 3
+      ? `${PROPOSAL_METADATA_V3_PREFIX}${JSON.stringify({
+          version: 3,
           title: metadata.title,
           summary: metadata.summary,
           body: metadata.body,
           discussionUrl: metadata.discussionUrl,
           supersedes: metadata.supersedes,
+          coAuthors: metadata.coAuthors,
         })}`
-      : `${PROPOSAL_METADATA_PREFIX}${JSON.stringify({
-          version: 1,
-          title: metadata.title,
-          summary: metadata.summary,
-          body: metadata.body,
-          discussionUrl: metadata.discussionUrl,
-        })}`;
+      : metadata.version === 2
+        ? `${PROPOSAL_METADATA_V2_PREFIX}${JSON.stringify({
+            version: 2,
+            title: metadata.title,
+            summary: metadata.summary,
+            body: metadata.body,
+            discussionUrl: metadata.discussionUrl,
+            supersedes: metadata.supersedes,
+          })}`
+        : `${PROPOSAL_METADATA_PREFIX}${JSON.stringify({
+            version: 1,
+            title: metadata.title,
+            summary: metadata.summary,
+            body: metadata.body,
+            discussionUrl: metadata.discussionUrl,
+          })}`;
 
   if (new TextEncoder().encode(envelope).byteLength > PROPOSAL_METADATA_LIMITS.envelopeBytes) {
     throw new Error(

@@ -13,6 +13,12 @@ export const PROPOSAL_METADATA_PREFIX = "STOLLA_PROPOSAL_METADATA_V1\n";
  */
 export const PROPOSAL_METADATA_V2_PREFIX = "STOLLA_PROPOSAL_METADATA_V2\n";
 
+/**
+ * v3 adds optional co-authors and is written only when coAuthors is non-empty,
+ * preserving v1 and v2 output for all proposals without co-authors.
+ */
+export const PROPOSAL_METADATA_V3_PREFIX = "STOLLA_PROPOSAL_METADATA_V3\n";
+
 export const PROPOSAL_METADATA_LIMITS = {
   title: 120,
   summary: 280,
@@ -20,6 +26,8 @@ export const PROPOSAL_METADATA_LIMITS = {
   discussionUrl: 2_048,
   /** A proposal id is a 32-byte hash in hex: the field is fixed width, not a bound. */
   supersedes: 64,
+  coAuthors: 5,
+  coAuthorLabel: 48,
   envelopeBytes: 8_192,
 } as const;
 
@@ -29,4 +37,5 @@ export const EMPTY_PROPOSAL_METADATA_DRAFT = {
   body: "",
   discussionUrl: null,
   supersedes: null,
+  coAuthors: [],
 } as const;

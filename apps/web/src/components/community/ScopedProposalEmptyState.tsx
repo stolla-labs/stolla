@@ -6,7 +6,7 @@ import type { Community } from "@/lib/community/types";
 import { useWallet } from "@/context/WalletProvider";
 import { createGovernorClient, createNftClient, createReadOnlyNftClient, storeProposalIdFor } from "@/lib/contracts";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
-import { validateProposalMetadataDraft, hasProposalMetadataErrors, serializeProposalMetadata, type ProposalMetadataDraft, type ProposalMetadataErrors, type ProposalMetadataField } from "@/lib/proposal-metadata";
+import { validateProposalMetadataDraft, hasProposalMetadataErrors, serializeProposalMetadata, type ProposalCoAuthor, type ProposalMetadataDraft, type ProposalMetadataErrors, type ProposalMetadataField } from "@/lib/proposal-metadata";
 import { ProposalMetadataFields } from "@/components/proposal/ProposalMetadataFields";
 import { TransactionLifecycleStatus } from "@/components/TransactionLifecycleStatus";
 import { CommunityWriteBlockedNotice } from "@/components/community/CommunityActivityBadge";
@@ -78,6 +78,11 @@ export function ScopedProposalEmptyState({
   function updateDraft(field: ProposalMetadataField, value: string) {
     setDraft((current) => ({ ...current, [field]: field === "discussionUrl" ? value || null : value }));
     setErrors((current) => ({ ...current, [field]: undefined, envelope: undefined }));
+  }
+
+  function updateCoAuthors(coAuthors: ProposalCoAuthor[]) {
+    setDraft((current) => ({ ...current, coAuthors }));
+    setErrors((current) => ({ ...current, coAuthors: undefined, envelope: undefined }));
   }
 
   async function createProposal() {
@@ -158,7 +163,7 @@ export function ScopedProposalEmptyState({
       {formOpen && canPropose && (
         <div className="mt-4 border-t border-slate-700 pt-4">
           <h3 className="font-semibold text-slate-200">Create proposal</h3>
-          <ProposalMetadataFields value={draft} errors={errors} onChange={updateDraft} />
+          <ProposalMetadataFields value={draft} errors={errors} onChange={updateDraft} onCoAuthorsChange={updateCoAuthors} />
           <AppButton tone="primary" className="mt-3" onClick={() => void createProposal()} disabled={creation.isInFlight || Boolean(communityWriteBlockReason(community.activity))}>
             {creation.isInFlight ? "Creating proposal…" : "Create proposal"}
           </AppButton>

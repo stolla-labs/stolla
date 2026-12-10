@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ProposalSummary } from "@/lib/proposal-events";
 import { truncateMiddle } from "@/lib/truncate";
-import { parseProposalDescription } from "@/lib/proposal-metadata";
+import { coAuthorsOf, parseProposalDescription } from "@/lib/proposal-metadata";
 import { LEDGER_TIME_ASSUMPTION_NOTE } from "@/lib/community/governanceDisplay";
 import { formatProposalDeadlineEstimate } from "@/lib/proposalDeadline";
 
@@ -133,6 +133,11 @@ export function ProposalSummaryCard({
     currentLedger,
     summary.voteSnapshot,
   );
+  const parsedForMeta = summary.description
+    ? parseProposalDescription(summary.description)
+    : null;
+  const coAuthors =
+    parsedForMeta?.kind === "versioned" ? coAuthorsOf(parsedForMeta.metadata) : [];
 
   return (
     <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#151b2b] px-4 py-3 text-sm text-slate-200 hover:bg-slate-800/80">
@@ -171,6 +176,20 @@ export function ProposalSummaryCard({
         )}
         {"proposer" in summary && (
           <OptionalMeta label="Proposer" value={summary.proposer} />
+        )}
+        {coAuthors.length > 0 && (
+          <p className="mt-1 min-w-0 truncate text-xs text-shell-muted">
+            <span>Co-authors: </span>
+            <span>
+              {coAuthors
+                .map((entry) =>
+                  entry.label
+                    ? `${entry.label} (${truncateMiddle(entry.address, 6, 4)})`
+                    : truncateMiddle(entry.address, 6, 4),
+                )
+                .join(", ")}
+            </span>
+          </p>
         )}
         {"voteEnd" in summary && (
           <p className="mt-1 min-w-0 text-xs text-shell-muted">

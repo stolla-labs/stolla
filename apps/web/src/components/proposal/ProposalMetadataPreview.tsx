@@ -24,6 +24,15 @@ export function ProposalMetadataPreview({
           Discussion: {metadata.discussionUrl.trim()}
         </p>
       )}
+      {metadata.coAuthors && metadata.coAuthors.some((c) => c.address.trim()) && (
+        <p className="mt-2 text-xs text-slate-400">
+          Co-authors:{" "}
+          {metadata.coAuthors
+            .filter((c) => c.address.trim())
+            .map((c) => (c.label?.trim() ? `${c.label.trim()} (${c.address.trim()})` : c.address.trim()))
+            .join(", ")}
+        </p>
+      )}
     </aside>
   );
 }

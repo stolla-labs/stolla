@@ -1,5 +1,6 @@
 import { PROPOSAL_METADATA_LIMITS } from "@/lib/proposal-metadata";
 import type {
+  ProposalCoAuthor,
   ProposalMetadataDraft,
   ProposalMetadataErrors,
   ProposalMetadataField,
@@ -10,6 +11,7 @@ export function ProposalMetadataFields({
   errors,
   supersedesCaution = null,
   onChange,
+  onCoAuthorsChange,
 }: {
   value: ProposalMetadataDraft;
   errors: ProposalMetadataErrors;
@@ -20,7 +22,33 @@ export function ProposalMetadataFields({
    */
   supersedesCaution?: string | null;
   onChange: (field: ProposalMetadataField, value: string) => void;
+  onCoAuthorsChange?: (coAuthors: ProposalCoAuthor[]) => void;
 }) {
+  const coAuthors = value.coAuthors ?? [];
+
+  function handleAddCoAuthor() {
+    if (!onCoAuthorsChange || coAuthors.length >= PROPOSAL_METADATA_LIMITS.coAuthors) {
+      return;
+    }
+    onCoAuthorsChange([...coAuthors, { address: "", label: null }]);
+  }
+
+  function handleUpdateCoAuthor(
+    index: number,
+    patch: Partial<ProposalCoAuthor>,
+  ) {
+    if (!onCoAuthorsChange) return;
+    onCoAuthorsChange(
+      coAuthors.map((entry, idx) =>
+        idx === index ? { ...entry, ...patch } : entry,
+      ),
+    );
+  }
+
+  function handleRemoveCoAuthor(index: number) {
+    if (!onCoAuthorsChange) return;
+    onCoAuthorsChange(coAuthors.filter((_, idx) => idx !== index));
+  }
   return (
     <div className="mt-3 grid gap-4">
       <ProposalField
@@ -81,6 +109,74 @@ export function ProposalMetadataFields({
         <p role="status" className="-mt-2 text-xs text-amber-200" data-testid="supersedes-caution">
           {supersedesCaution}
         </p>
+      )}
+      {onCoAuthorsChange && (
+        <div className="rounded-lg border border-slate-800 bg-[#0b0f19]/60 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm text-slate-300">
+                Co-authors <span className="text-slate-400">(optional)</span>
+              </p>
+              <p className="text-xs text-slate-400">
+                Credit working group contributors without granting on-chain proposer rights (max{" "}
+                {PROPOSAL_METADATA_LIMITS.coAuthors}).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddCoAuthor}
+              disabled={coAuthors.length >= PROPOSAL_METADATA_LIMITS.coAuthors}
+              className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Add co-author
+            </button>
+          </div>
+          {coAuthors.length > 0 && (
+            <div className="mt-3 space-y-2.5">
+              {coAuthors.map((entry, idx) => (
+                <div
+                  key={idx}
+                  className="grid gap-2 sm:grid-cols-[1fr_0.7fr_auto]"
+                >
+                  <input
+                    aria-label={`Co-author ${idx + 1} address`}
+                    value={entry.address}
+                    onChange={(event) =>
+                      handleUpdateCoAuthor(idx, { address: event.target.value })
+                    }
+                    placeholder="Stellar address (G...)"
+                    className="input-field box-border w-full min-w-0 rounded-lg border bg-[#0b0f19] px-3 py-1.5 font-mono text-xs text-slate-100"
+                  />
+                  <input
+                    aria-label={`Co-author ${idx + 1} label`}
+                    value={entry.label ?? ""}
+                    maxLength={PROPOSAL_METADATA_LIMITS.coAuthorLabel}
+                    onChange={(event) =>
+                      handleUpdateCoAuthor(idx, {
+                        label: event.target.value || null,
+                      })
+                    }
+                    placeholder="Role or name (optional)"
+                    className="input-field box-border w-full min-w-0 rounded-lg border bg-[#0b0f19] px-3 py-1.5 text-xs text-slate-100"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove co-author ${idx + 1}`}
+                    onClick={() => handleRemoveCoAuthor(idx)}
+                    className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {errors.coAuthors && (
+            <p role="alert" className="mt-2 text-xs text-rose-300">
+              {errors.coAuthors}
+            </p>
+          )}
+        </div>
       )}
       {errors.envelope && (
         <p role="alert" className="text-xs text-rose-300">
