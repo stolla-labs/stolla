@@ -170,7 +170,13 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
         Public proposal history for this community&apos;s registered Governor.
       </p>
       <p className="mt-2 break-all font-mono text-xs text-slate-500">
-        Governor {governorContract}
+        Governor {governorContract}{" "}
+        <a
+          href={`/communities/${community.record.id}/feed.xml`}
+          className="ml-2 font-sans text-indigo-300 underline underline-offset-2 hover:text-indigo-200"
+        >
+          RSS feed
+        </a>
       </p>
 
       <section className="mt-6">
