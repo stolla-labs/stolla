@@ -1,4 +1,4 @@
-import { rpc, scValToNative } from "@stellar/stellar-sdk";
+import { Address, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { config, contractIds, requireGovernorStartLedger } from "../stellar";
 import { getE2EBridge } from "../e2eMock";
@@ -17,6 +17,8 @@ export interface VoteAggregationResult {
   incomplete: boolean;
   /** Human-readable error if the query failed entirely */
   error?: string;
+  /** Optional map of voter Stellar address to most recently seen vote type (0/1/2). */
+  votesByVoter?: Record<string, number>;
 }
 
 /**
@@ -64,6 +66,7 @@ export async function fetchVoteTotals(
   const proposalIdBuffer = Buffer.from(proposalIdHex, "hex");
 
   const totals: VoteTotals = { for: BigInt(0), against: BigInt(0), abstain: BigInt(0), total: BigInt(0) };
+  const votesByVoter: Record<string, number> = {};
   const seenEventIds = new Set<string>();
   let incomplete = false;
   let cursor: string | undefined;
@@ -127,6 +130,18 @@ export async function fetchVoteTotals(
               totals.abstain += weight;
               break;
           }
+
+          if (voteType === 0 || voteType === 1 || voteType === 2) {
+            try {
+              const voterTopic = event.topic[1];
+              if (voterTopic?.switch().name === "scvAddress") {
+                const voterAddress = Address.fromScVal(voterTopic).toString();
+                votesByVoter[voterAddress] = voteType;
+              }
+            } catch {
+              // Ignore unexpected voter topic shapes
+            }
+          }
         } catch {
           // Skip malformed events - mark incomplete but continue
           incomplete = true;
@@ -146,5 +161,5 @@ export async function fetchVoteTotals(
   }
 
   totals.total = totals.for + totals.against + totals.abstain;
-  return { totals, incomplete };
+  return { totals, incomplete, votesByVoter };
 }

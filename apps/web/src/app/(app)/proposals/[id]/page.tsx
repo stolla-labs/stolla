@@ -7,6 +7,7 @@ import { useWallet } from "@/context/WalletProvider";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppLinkButton } from "@/components/ui/AppLinkButton";
 import { QuorumProgress } from "@/components/QuorumProgress";
+import { VoteAlignment } from "@/components/VoteAlignment";
 import { VoteActions } from "@/components/VoteActions";
 import { VoteReceipt, type VoteReceiptProps } from "@/components/VoteReceipt";
 import type { VoteType } from "@/components/voteOptions.mjs";
@@ -97,6 +98,7 @@ export default function ProposalDetailPage({
     (VoteReceiptProps & { governor: string; voter: string }) | null
   >(null);
   const [totals, setTotals] = useState<VoteTotals | null>(null);
+  const [votesByVoter, setVotesByVoter] = useState<Record<string, number>>({});
   const [quorum, setQuorum] = useState<bigint | null>(null);
   const [totalsError, setTotalsError] = useState<string | null>(null);
   const [totalsIncomplete, setTotalsIncomplete] = useState(false);
@@ -157,10 +159,12 @@ export default function ProposalDetailPage({
           error instanceof Error
             ? error.message
             : "Vote history could not be loaded.",
+        votesByVoter: {},
       })),
     ]);
 
     setTotals(voteResult.error ? null : voteResult.totals);
+    setVotesByVoter(voteResult.error ? {} : (voteResult.votesByVoter ?? {}));
     setTotalsIncomplete(voteResult.incomplete);
     setTotalsError(voteResult.error ?? null);
 
@@ -391,6 +395,12 @@ export default function ProposalDetailPage({
   const pendingVote = isVotingDisabled
     ? (txLifecycle.voteType as VoteType | null)
     : null;
+  const userVote =
+    address && voteReceipt?.proposalIdHex === proposalIdHex && voteReceipt.voter === address
+      ? voteReceipt.voteType
+      : address
+        ? (votesByVoter[address] ?? null)
+        : null;
 
   if (isInvalid) {
     return (
@@ -764,6 +774,7 @@ export default function ProposalDetailPage({
           </p>
         )}
         <QuorumProgress totals={totals} quorum={quorum} incomplete={totalsIncomplete} />
+        <VoteAlignment totals={totals} userVote={userVote} />
       </section>
 
 

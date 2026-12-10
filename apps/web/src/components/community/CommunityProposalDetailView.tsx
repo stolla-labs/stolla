@@ -27,6 +27,7 @@ import {
   type ProposalActionRecordLoader,
 } from "@/lib/proposal-actions/useProposalActionRecord";
 import { QuorumProgress } from "@/components/QuorumProgress";
+import { VoteAlignment } from "@/components/VoteAlignment";
 import { fmt } from "@/lib/voteDisplay";
 
 const stateLabels: Record<ProposalState, string> = {
@@ -267,6 +268,14 @@ function CommunityProposalDetailPanel({
               totals={resolution.votes && !resolution.votes.error ? resolution.votes.totals : null}
               quorum={resolution.quorum}
               incomplete={resolution.votes?.incomplete}
+            />
+            <VoteAlignment
+              totals={resolution.votes && !resolution.votes.error ? resolution.votes.totals : null}
+              userVote={
+                walletAddress && resolution.votes && !resolution.votes.error
+                  ? (resolution.votes.votesByVoter?.[walletAddress] ?? null)
+                  : null
+              }
             />
           </section>
           {windowError ? (
