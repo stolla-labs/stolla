@@ -15,6 +15,8 @@ describe("mapTransactionError", () => {
       "confirmation_timeout",
       "still_pending",
       "contract_error",
+      "pin_error",
+      "config_error",
       "unknown",
     ]);
   });
@@ -71,6 +73,9 @@ describe("mapTransactionError", () => {
       const mapped = mapTransactionError(error);
       expect(mapped.category).toBe(category);
       expect(mapped.message).toMatch(new RegExp(messagePart, "i"));
+      expect(mapped.title.length).toBeGreaterThan(0);
+      expect(mapped.body).toBe(mapped.message);
+      expect(mapped.cta.length).toBeGreaterThan(0);
       expect(mapped.diagnostic).toBe(error.message);
       expect(mapped.message).not.toContain("XDR");
       expect(mapped.message).not.toContain(error.message);
@@ -104,5 +109,17 @@ describe("mapTransactionError", () => {
     expect(mapped.diagnostic).toBeNull();
     expect(JSON.stringify(mapped)).not.toContain("do-not-leak");
     expect(JSON.stringify(mapped)).not.toContain("AAAA");
+  });
+
+  it("separates pin/IPFS and configuration errors from wallet rejection", () => {
+    const pinMapped = mapTransactionError(new Error("IPFS pin failed for metadata JSON"));
+    expect(pinMapped.category).toBe("pin_error");
+    expect(pinMapped.title).toBe("Metadata upload failed");
+    expect(pinMapped.cta.length).toBeGreaterThan(0);
+
+    const cfgMapped = mapTransactionError(new Error("PINATA_JWT is not configured"));
+    expect(cfgMapped.category).toBe("config_error");
+    expect(cfgMapped.title).toBe("Configuration error");
+    expect(cfgMapped.retryable).toBe(false);
   });
 });

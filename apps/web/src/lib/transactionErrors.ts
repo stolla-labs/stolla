@@ -10,15 +10,30 @@ export const TRANSACTION_ERROR_CATEGORIES = [
   "confirmation_timeout",
   "still_pending",
   "contract_error",
+  "pin_error",
+  "config_error",
   "unknown",
 ] as const;
 
 export type TransactionErrorCategory =
   (typeof TRANSACTION_ERROR_CATEGORIES)[number];
 
+export type TransactionErrorCatalogEntry = {
+  title: string;
+  body: string;
+  cta: string;
+  retryable: boolean;
+};
+
 export type MappedTransactionError = {
   category: TransactionErrorCategory;
-  /** Concise user-facing message. */
+  /** Short plain-language heading. */
+  title: string;
+  /** Plain-language explanation. */
+  body: string;
+  /** Suggested next action for the user. */
+  cta: string;
+  /** Concise user-facing message (mirrors body for backwards compatibility). */
   message: string;
   /** Whether the user should retry the same action. */
   retryable: boolean;
@@ -26,53 +41,74 @@ export type MappedTransactionError = {
   diagnostic: string | null;
 };
 
-const USER_MESSAGES: Record<
+export const TRANSACTION_ERROR_CATALOG: Record<
   TransactionErrorCategory,
-  { message: string; retryable: boolean }
+  TransactionErrorCatalogEntry
 > = {
   wallet_rejected: {
-    message:
-      "You rejected the wallet request. Approve the next prompt to continue.",
+    title: "Wallet request declined",
+    body: "You rejected the wallet request. Approve the next prompt to continue.",
+    cta: "Try again and approve in your wallet",
     retryable: true,
   },
   wallet_unavailable: {
-    message:
-      "No wallet is available. Connect or unlock your Stellar wallet, then try again.",
+    title: "Wallet not available",
+    body: "No wallet is available. Connect or unlock your Stellar wallet, then try again.",
+    cta: "Connect or unlock your wallet",
     retryable: true,
   },
   simulation_failed: {
-    message:
-      "The transaction could not be simulated. Check your inputs and account state, then retry.",
+    title: "Simulation failed",
+    body: "The transaction could not be simulated. Check your inputs and account state, then retry.",
+    cta: "Review inputs and retry",
     retryable: true,
   },
   rpc_unavailable: {
-    message:
-      "The Stellar network is temporarily unreachable. Wait a moment and try again.",
+    title: "Network temporarily unreachable",
+    body: "The Stellar network is temporarily unreachable. Wait a moment and try again.",
+    cta: "Wait a moment and retry",
     retryable: true,
   },
   send_failed: {
-    message:
-      "The transaction could not be submitted. Check your connection and retry.",
+    title: "Submission failed",
+    body: "The transaction could not be submitted. Check your connection and retry.",
+    cta: "Check connection and retry",
     retryable: true,
   },
   confirmation_timeout: {
-    message:
-      "Confirmation timed out. The transaction may still be pending—check an explorer before retrying.",
+    title: "Confirmation timed out",
+    body: "Confirmation timed out. The transaction may still be pending. Check an explorer before retrying.",
+    cta: "Check Stellar Explorer before retrying",
     retryable: false,
   },
   still_pending: {
-    message:
-      "The transaction is still pending on the network. Check your wallet or explorer before submitting again.",
+    title: "Transaction still pending",
+    body: "The transaction is still pending on the network. Check your wallet or explorer before submitting again.",
+    cta: "Check wallet or explorer",
     retryable: false,
   },
   contract_error: {
-    message:
-      "The contract rejected this operation. Review the requirements and try a different action.",
+    title: "Contract rejected operation",
+    body: "The contract rejected this operation. Review the requirements and try a different action.",
+    cta: "Review contract requirements",
+    retryable: false,
+  },
+  pin_error: {
+    title: "Metadata upload failed",
+    body: "Could not pin metadata to IPFS. Check your attachment or IPFS configuration and try again.",
+    cta: "Check metadata and retry upload",
+    retryable: true,
+  },
+  config_error: {
+    title: "Configuration error",
+    body: "This action is missing required network or contract configuration. Contact the community or app administrator.",
+    cta: "Verify environment and contract settings",
     retryable: false,
   },
   unknown: {
-    message:
-      "Something went wrong while processing the transaction. Please try again.",
+    title: "Unexpected transaction error",
+    body: "Something went wrong while processing the transaction. Please try again.",
+    cta: "Retry or inspect technical details",
     retryable: true,
   },
 };
@@ -176,6 +212,24 @@ function classify(error: unknown): TransactionErrorCategory {
   }
 
   if (
+    text.includes("not configured") ||
+    text.includes("missing env") ||
+    text.includes("pinata_jwt") ||
+    text.includes("contract address") ||
+    text.includes("invalid network config")
+  ) {
+    return "config_error";
+  }
+
+  if (
+    text.includes("pinata") ||
+    text.includes("ipfs") ||
+    text.includes("pin failed")
+  ) {
+    return "pin_error";
+  }
+
+  if (
     text.includes("rejected") ||
     text.includes("cancelled") ||
     text.includes("canceled")
@@ -186,16 +240,25 @@ function classify(error: unknown): TransactionErrorCategory {
   return "unknown";
 }
 
+export function getErrorCatalogEntry(
+  category: TransactionErrorCategory,
+): TransactionErrorCatalogEntry {
+  return TRANSACTION_ERROR_CATALOG[category] ?? TRANSACTION_ERROR_CATALOG.unknown;
+}
+
 /**
- * Map an unknown transaction failure into a safe, actionable user message.
+ * Map an unknown transaction failure into a safe, actionable catalog entry.
  */
 export function mapTransactionError(error: unknown): MappedTransactionError {
   const category = classify(error);
-  const copy = USER_MESSAGES[category];
+  const entry = getErrorCatalogEntry(category);
   return {
     category,
-    message: copy.message,
-    retryable: copy.retryable,
+    title: entry.title,
+    body: entry.body,
+    cta: entry.cta,
+    message: entry.body,
+    retryable: entry.retryable,
     diagnostic: asDiagnostic(error),
   };
 }
