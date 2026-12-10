@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Buffer } from "buffer";
 import Link from "next/link";
 import { useWallet } from "@/context/WalletProvider";
@@ -36,6 +36,7 @@ import { TransactionLifecycleStatus } from "@/components/TransactionLifecycleSta
 import { DiscoveryFreshnessBanner } from "@/components/DiscoveryFreshnessBanner";
 import { PartialHistoryNotice } from "@/components/PartialHistoryNotice";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
+import { PROPOSE_COOLDOWN_MS, mapProposeError } from "@/lib/proposeGuidance";
 import { contractIds as stellarContractIds } from "@/lib/stellar";
 import {
   hasProposalMetadataErrors,
@@ -83,9 +84,19 @@ export default function ProposalsPage() {
   const [retryingIds, setRetryingIds] = useState<string[]>([]);
   const [visibleCount, setVisibleCount] = useState(LOAD_MORE_PAGE_SIZE);
   const [createOpen, setCreateOpen] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const proposeInFlightRef = useRef(false);
   const [savedDraft, setSavedDraft] = useState<ProposalMetadataDraft | null>(
     null,
   );
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = setTimeout(() => {
+      setCooldownSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [cooldownSeconds]);
 
   useEffect(() => {
     if (!contractIds.governor) return;
@@ -328,30 +339,39 @@ export default function ProposalsPage() {
       setStatus(null);
       return;
     }
-    if (proposeLifecycle.isInFlight) return;
+    if (proposeLifecycle.isInFlight || proposeInFlightRef.current || cooldownSeconds > 0) return;
 
     const descriptionSnapshot = serializeProposalMetadata(draftSnapshot);
     setMetadataErrors({});
     setStatus(null);
     proposeLifecycle.reset();
+    proposeInFlightRef.current = true;
 
-    const result = await proposeLifecycle.execute(async () => {
-      const client = createGovernorClient({
-        publicKey: address,
-        signTransaction,
+    let result;
+    try {
+      result = await proposeLifecycle.execute(async () => {
+        const client = createGovernorClient({
+          publicKey: address,
+          signTransaction,
+        });
+        return client.propose({
+          targets: [address],
+          functions: ["noop"],
+          args: [[]],
+          description: descriptionSnapshot,
+          proposer: address,
+        });
       });
-      return client.propose({
-        targets: [address],
-        functions: ["noop"],
-        args: [[]],
-        description: descriptionSnapshot,
-        proposer: address,
-      });
-    });
+    } finally {
+      proposeInFlightRef.current = false;
+      setCooldownSeconds(Math.ceil(PROPOSE_COOLDOWN_MS / 1000));
+    }
 
     if (!result.ok) {
-      // Preserve entered metadata on rejection / RPC failure.
+      // Preserve entered metadata on rejection / RPC failure and surface clear guidance.
       setMetadataDraft(draftSnapshot);
+      const guidance = mapProposeError((result as { error?: unknown }).error);
+      setStatus({ message: guidance.message, tone: "error" });
       return;
     }
 
@@ -478,16 +498,32 @@ export default function ProposalsPage() {
           <AppButton
             tone="primary"
             onClick={() => void handleCreateProposal()}
-            disabled={mainnetWritesBlocked() || !address || proposeLifecycle.isInFlight}
+            disabled={mainnetWritesBlocked() || !address || proposeLifecycle.isInFlight || cooldownSeconds > 0}
             aria-describedby={
-              !address ? "create-proposal-disabled-reason" : undefined
+              !address
+                ? "create-proposal-disabled-reason"
+                : cooldownSeconds > 0
+                  ? "create-proposal-cooldown-status"
+                  : undefined
             }
             className="mt-3 w-full sm:w-auto"
           >
             {proposeLifecycle.isInFlight
               ? "Creating proposal…"
-              : "Create proposal"}
+              : cooldownSeconds > 0
+                ? `Cooldown (${cooldownSeconds}s)…`
+                : "Create proposal"}
           </AppButton>
+          {cooldownSeconds > 0 && (
+            <p
+              id="create-proposal-cooldown-status"
+              role="status"
+              aria-live="polite"
+              className="mt-2 text-xs text-slate-400"
+            >
+              Please wait {cooldownSeconds}s before submitting another proposal.
+            </p>
+          )}
           <MainnetWriteGate />
           {!address && (
             <p
