@@ -8,6 +8,7 @@ import { truncateMiddle } from "@/lib/truncate";
 import { LiveStatus } from "@/components/ui/LiveStatus";
 import { CommunitySwitcher } from "@/components/CommunitySwitcher";
 import { AppButton } from "@/components/ui/AppButton";
+import { KeyboardShortcutsHelp } from "@/components/KeyboardShortcutsHelp";
 
 const navItems = [
   { href: "/communities", label: "Communities" },
@@ -93,6 +94,7 @@ export function Header() {
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <CommunitySwitcher />
+          <KeyboardShortcutsHelp />
           <div className="flex flex-col items-end gap-1">
             <div className="flex items-center gap-2 sm:gap-3">
               {address ? (
