@@ -315,6 +315,9 @@ export default function CommunityDetailPage() {
             <AppLinkButton href={`/communities/${record.id}/settings`} tone="secondary">
               Settings
             </AppLinkButton>
+            <AppLinkButton href={`/communities/${record.id}/feed.xml`} tone="secondary">
+              RSS feed
+            </AppLinkButton>
           </div>
         </div>
       </header>
