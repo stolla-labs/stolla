@@ -7,6 +7,7 @@ import { useWallet } from "@/context/WalletProvider";
 import { truncateMiddle } from "@/lib/truncate";
 import { LiveStatus } from "@/components/ui/LiveStatus";
 import { CommunitySwitcher } from "@/components/CommunitySwitcher";
+import { CommandPalette } from "@/components/CommandPalette";
 import { AppButton } from "@/components/ui/AppButton";
 
 const navItems = [
@@ -92,6 +93,7 @@ export function Header() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <CommandPalette />
           <CommunitySwitcher />
           <div className="flex flex-col items-end gap-1">
             <div className="flex items-center gap-2 sm:gap-3">
