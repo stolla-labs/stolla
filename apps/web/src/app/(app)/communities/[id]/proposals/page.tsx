@@ -25,6 +25,7 @@ import {
 import { ALL_PROPOSAL_STATES } from "@/lib/proposals/state-filter";
 import { useProposalStateQuery } from "@/lib/proposals/useProposalStateQuery";
 import { SavedViews } from "@/components/proposals/SavedViews";
+import { CommunitySeasonBanner } from "@/components/community/CommunitySeasonBanner";
 
 const PAGE_SIZE = 10;
 const ALL_STATES = ALL_PROPOSAL_STATES;
@@ -234,6 +235,11 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
             onApply={() => setVisibleCount(PAGE_SIZE)}
           />
         </div>
+
+        <CommunitySeasonBanner
+          communityId={community.record.id}
+          communityOwner={community.record.communityOwner}
+        />
 
         {loading && proposals.length === 0 && (
           <>
