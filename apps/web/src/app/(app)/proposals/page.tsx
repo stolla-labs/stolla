@@ -27,7 +27,8 @@ import { contractIds } from "@/lib/stellar";
 import { SkeletonProposalRow } from "@/components/ui/Skeleton";
 import { ProposalSummaryCard } from "@/components/ProposalSummaryCard";
 import { ProposalMetadataFields } from "@/components/proposal/ProposalMetadataFields";
-import { PreSubmitSummary } from "@/components/PreSubmitSummary";
+import { PreSubmitSummary, type PreSubmitSimulation } from "@/components/PreSubmitSummary";
+import { ProposalSimulationSandbox } from "@/components/proposal/ProposalSimulationSandbox";
 import { AppButton } from "@/components/ui/AppButton";
 import { MainnetWriteGate, mainnetWritesBlocked } from "@/components/MainnetWriteGate";
 import { truncateEnd } from "@/lib/truncate";
@@ -86,6 +87,8 @@ export default function ProposalsPage() {
   const [savedDraft, setSavedDraft] = useState<ProposalMetadataDraft | null>(
     null,
   );
+  const [sandboxSimulation, setSandboxSimulation] =
+    useState<PreSubmitSimulation | null>(null);
 
   useEffect(() => {
     if (!contractIds.governor) return;
@@ -472,9 +475,18 @@ export default function ProposalsPage() {
                 supersedesCaution={supersedesCaution}
                 onChange={updateMetadataField}
               />
+              <ProposalSimulationSandbox
+                proposer={address}
+                governorContractId={contractIds.governor}
+                targets={address ? [address] : []}
+                functions={["noop"]}
+                args={[[]]}
+                description={metadataDraft.title ? metadataDraft.title : "Draft preview"}
+                onSimulationResult={setSandboxSimulation}
+              />
             </div>
           )}
-          <PreSubmitSummary simulation={null} onConfirm={() => void handleCreateProposal()} />
+          <PreSubmitSummary simulation={sandboxSimulation} onConfirm={() => void handleCreateProposal()} />
           <AppButton
             tone="primary"
             onClick={() => void handleCreateProposal()}
