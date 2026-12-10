@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ProposalSummary } from "@/lib/proposal-events";
 import { truncateMiddle } from "@/lib/truncate";
-import { parseProposalDescription } from "@/lib/proposal-metadata";
+import { isSafeDiscussionUrl, parseProposalDescription } from "@/lib/proposal-metadata";
 import { LEDGER_TIME_ASSUMPTION_NOTE } from "@/lib/community/governanceDisplay";
 import { formatProposalDeadlineEstimate } from "@/lib/proposalDeadline";
 
@@ -134,6 +134,16 @@ export function ProposalSummaryCard({
     summary.voteSnapshot,
   );
 
+  const parsedDescription = summary.description
+    ? parseProposalDescription(summary.description)
+    : null;
+  const discussionUrl =
+    parsedDescription?.kind === "versioned" &&
+    parsedDescription.metadata.discussionUrl &&
+    isSafeDiscussionUrl(parsedDescription.metadata.discussionUrl)
+      ? parsedDescription.metadata.discussionUrl
+      : null;
+
   return (
     <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#151b2b] px-4 py-3 text-sm text-slate-200 hover:bg-slate-800/80">
       <Link
@@ -188,6 +198,18 @@ export function ProposalSummaryCard({
         )}
       </Link>
       <div className="flex shrink-0 items-center gap-1">
+        {discussionUrl && (
+          <a
+            href={discussionUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
+            className="rounded border border-indigo-500/40 px-2 py-1 text-xs font-medium text-indigo-300 transition hover:bg-indigo-950/50"
+          >
+            Join discussion
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
         {stateStatus === "unavailable" && onRetryState && (
           <button
             type="button"

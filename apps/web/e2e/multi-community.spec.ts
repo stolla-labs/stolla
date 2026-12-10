@@ -51,7 +51,7 @@ test("browses canonical scoped routes and switches communities without stale pro
   await expect(
     page.getByRole("heading", { name: "Fund Alpha treasury observability" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: /Open discussion/ })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /Join discussion/ })).toHaveAttribute(
     "href",
     "https://forum.example.org/t/alpha-observability",
   );

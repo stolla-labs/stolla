@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ProposalSummaryCard } from "@/components/ProposalSummaryCard";
+import { serializeProposalMetadata } from "@/lib/proposal-metadata";
 import type { ProposalSummary } from "@/lib/proposal-events";
 
 const FULL_ID = "ab".repeat(32);
@@ -230,5 +231,29 @@ describe("ProposalSummaryCard", () => {
 
     expect(screen.queryByTestId("superseded-chip")).toBeNull();
     expect(screen.getByRole("link").getAttribute("aria-label")).not.toContain("superseded");
+  });
+
+  it("renders a Join discussion link on list cards when description carries a valid https URL", () => {
+    const versioned = serializeProposalMetadata({
+      title: "Fund working group",
+      summary: "Summary text",
+      body: "Body text",
+      discussionUrl: "https://forum.example.org/t/working-group",
+    });
+    render(
+      <ProposalSummaryCard
+        summary={{ ...baseSummary(), description: versioned }}
+        stateStatus="ready"
+        stateLabel="Active"
+      />,
+    );
+
+    const discussionLink = screen.getByRole("link", { name: /Join discussion/ });
+    expect(discussionLink).toHaveAttribute(
+      "href",
+      "https://forum.example.org/t/working-group",
+    );
+    expect(discussionLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(discussionLink).toHaveAttribute("target", "_blank");
   });
 });
