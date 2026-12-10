@@ -7,6 +7,7 @@ import { loadActivityFeed, type ActivityFeed } from "@/lib/community/activityFee
 import { formatProposalDeadlineEstimate } from "@/lib/proposalDeadline";
 import { proposalTitle } from "@/lib/proposal-metadata/parse";
 import { AppButton } from "@/components/ui/AppButton";
+import { WeeklyDigestPanel } from "@/components/notifications/WeeklyDigestPanel";
 
 const voteLabels = ["Against", "For", "Abstain"];
 
@@ -90,6 +91,9 @@ export default function ActivityPage() {
     {!address ? <div className="mt-6 rounded-xl border border-slate-800 bg-[#151b2b] p-5">
       <p className="text-slate-300">Connect your wallet to see activity in your communities.</p>
       <AppButton tone="primary" className="mt-3" onClick={() => void connect()} disabled={isConnecting}>{isConnecting ? "Connecting…" : "Connect wallet"}</AppButton>
-    </div> : <WalletActivity key={address} address={address} />}
+    </div> : <>
+      <WalletActivity key={address} address={address} />
+      <WeeklyDigestPanel walletAddress={address} />
+    </>}
   </div>;
 }
