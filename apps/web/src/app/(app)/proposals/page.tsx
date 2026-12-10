@@ -27,6 +27,7 @@ import { contractIds } from "@/lib/stellar";
 import { SkeletonProposalRow } from "@/components/ui/Skeleton";
 import { ProposalSummaryCard } from "@/components/ProposalSummaryCard";
 import { ProposalMetadataFields } from "@/components/proposal/ProposalMetadataFields";
+import { ProposalTemplatePicker } from "@/components/proposal/ProposalTemplatePicker";
 import { PreSubmitSummary } from "@/components/PreSubmitSummary";
 import { AppButton } from "@/components/ui/AppButton";
 import { MainnetWriteGate, mainnetWritesBlocked } from "@/components/MainnetWriteGate";
@@ -300,6 +301,12 @@ export default function ProposalsPage() {
     setSavedDraft(null);
   }
 
+  function applyProposalTemplate(draft: ProposalMetadataDraft) {
+    setMetadataDraft(draft);
+    if (contractIds.governor) writeProposalDraft(contractIds.governor, draft);
+    setMetadataErrors({});
+  }
+
   async function handleCreateProposal() {
     if (!address) {
       setStatus({ message: "Connect your wallet first.", tone: "error" });
@@ -466,6 +473,11 @@ export default function ProposalsPage() {
           )}
           {createOpen && (
             <div id="create-proposal-form" className="mt-3">
+              <ProposalTemplatePicker
+                scopeId={contractIds.governor || "global"}
+                currentDraft={metadataDraft}
+                onApplyTemplate={applyProposalTemplate}
+              />
               <ProposalMetadataFields
                 value={metadataDraft}
                 errors={metadataErrors}

@@ -8,6 +8,7 @@ import { createGovernorClient, createNftClient, createReadOnlyNftClient, storePr
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
 import { validateProposalMetadataDraft, hasProposalMetadataErrors, serializeProposalMetadata, type ProposalMetadataDraft, type ProposalMetadataErrors, type ProposalMetadataField } from "@/lib/proposal-metadata";
 import { ProposalMetadataFields } from "@/components/proposal/ProposalMetadataFields";
+import { ProposalTemplatePicker } from "@/components/proposal/ProposalTemplatePicker";
 import { TransactionLifecycleStatus } from "@/components/TransactionLifecycleStatus";
 import { CommunityWriteBlockedNotice } from "@/components/community/CommunityActivityBadge";
 import { AppButton } from "@/components/ui/AppButton";
@@ -158,6 +159,14 @@ export function ScopedProposalEmptyState({
       {formOpen && canPropose && (
         <div className="mt-4 border-t border-slate-700 pt-4">
           <h3 className="font-semibold text-slate-200">Create proposal</h3>
+          <ProposalTemplatePicker
+            scopeId={community.record.id}
+            currentDraft={draft}
+            onApplyTemplate={(nextDraft) => {
+              setDraft(nextDraft);
+              setErrors({});
+            }}
+          />
           <ProposalMetadataFields value={draft} errors={errors} onChange={updateDraft} />
           <AppButton tone="primary" className="mt-3" onClick={() => void createProposal()} disabled={creation.isInFlight || Boolean(communityWriteBlockReason(community.activity))}>
             {creation.isInFlight ? "Creating proposal…" : "Create proposal"}
