@@ -41,6 +41,7 @@ import { LiveStatus } from "@/components/ui/LiveStatus";
 import { TransactionLifecycleStatus } from "@/components/TransactionLifecycleStatus";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
 import { BatchMintPanel } from "@/components/community/BatchMintPanel";
+import { BulkInviteCsvPanel } from "@/components/community/BulkInviteCsvPanel";
 import { communityWriteBlockReason } from "@/lib/community/communityActivity";
 import { CommunityWriteBlockedNotice } from "@/components/community/CommunityActivityBadge";
 import { validateMintTokenUri } from "@/lib/community/mint-token-uri";
@@ -843,6 +844,17 @@ export default function CommunityPage() {
                   mintLifecycle.isInFlight
                 }
                 onMintOne={mintBatchRecipient}
+              />
+              <BulkInviteCsvPanel
+                disabled={
+                  Boolean(communityWriteBlockReason(activeCommunity?.activity)) ||
+                  !address ||
+                  !tokenDraftValid ||
+                  pinState.kind === "pinning" ||
+                  mintLifecycle.isInFlight
+                }
+                onExecuteOne={mintBatchRecipient}
+                actionLabel="Mint valid CSV wallets"
               />
             </div>
           </section> : <section className="rounded-xl border border-slate-800 bg-[#151b2b] p-4 sm:p-5 text-sm text-slate-400">Minting is available to the current NFT owner. Connect that wallet to mint.</section>}
