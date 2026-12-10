@@ -13,12 +13,14 @@
  * forge because the flag grants nothing.
  */
 
+import { canonicalCommunityPath } from "./slugs";
+
 export const INVITE_QUERY_PARAM = "invite";
 export const INVITE_QUERY_VALUE = "1";
 
-/** Relative path for a community's invite link: `/communities/<id>?invite=1`. */
-export function buildCommunityInvitePath(communityId: string): string {
-  return `/communities/${encodeURIComponent(communityId)}?${INVITE_QUERY_PARAM}=${INVITE_QUERY_VALUE}`;
+/** Relative path for a community's invite link, preferring `/c/{slug}?invite=1` when configured. */
+export function buildCommunityInvitePath(communityId: string, slug?: string | null): string {
+  return `${canonicalCommunityPath(communityId, slug)}?${INVITE_QUERY_PARAM}=${INVITE_QUERY_VALUE}`;
 }
 
 /**
@@ -26,8 +28,12 @@ export function buildCommunityInvitePath(communityId: string): string {
  * `window.location.origin` (or any other explicit origin) — this function
  * never reads `window` itself, so it stays usable from a unit test.
  */
-export function buildCommunityInviteUrl(communityId: string, origin: string): string {
-  return `${origin.replace(/\/$/, "")}${buildCommunityInvitePath(communityId)}`;
+export function buildCommunityInviteUrl(
+  communityId: string,
+  origin: string,
+  slug?: string | null,
+): string {
+  return `${origin.replace(/\/$/, "")}${buildCommunityInvitePath(communityId, slug)}`;
 }
 
 /** True when the given query string carries the invite intent. */
