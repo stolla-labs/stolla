@@ -375,6 +375,12 @@ export default function CommunityDetailPage() {
         >
           Membership actions
         </AppLinkButton>
+        <AppLinkButton
+          href={`/communities/${record.id}/delegates`}
+          tone="secondary"
+        >
+          Delegates
+        </AppLinkButton>
       </div>
 
       <section
