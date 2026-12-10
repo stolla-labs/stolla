@@ -46,6 +46,7 @@ import { CommunityWriteBlockedNotice } from "@/components/community/CommunityAct
 import { validateMintTokenUri } from "@/lib/community/mint-token-uri";
 import { emitAnalytics } from "@/lib/analytics";
 import { SelfDelegateCallout } from "@/components/community/SelfDelegateCallout";
+import { useSelfDelegateNudge } from "@/hooks/useSelfDelegateNudge";
 import { VotingPowerCompositionDisplay } from "@/components/community/VotingPowerCompositionDisplay";
 import { DelegateToOtherPanel } from "@/components/community/DelegateToOtherPanel";
 import {
@@ -127,6 +128,12 @@ export default function CommunityPage() {
     activeCommunity?.record.nftContract ??
     (!selectedCommunityId ? contractIds.nft : "");
   const contractsConfigured = routeResolved && Boolean(activeNftContract);
+  const selfDelegateNudge = useSelfDelegateNudge({
+    address,
+    nftContractId: activeNftContract,
+    balance,
+    votes,
+  });
 
   useEffect(() => {
     let active = true;
@@ -356,6 +363,7 @@ export default function CommunityPage() {
 
     if (result.ok) {
       emitAnalytics("claim_finish", { network: activeNetwork.id, outcome: "confirmed" });
+      selfDelegateNudge.retrigger();
       setStatus({
         message:
           result.result !== undefined && result.result !== null
@@ -520,6 +528,8 @@ export default function CommunityPage() {
                 votes={votes}
                 nftContractId={activeNftContract}
                 onDelegate={() => void handleDelegate()}
+                onDismiss={selfDelegateNudge.dismiss}
+                dismissed={!selfDelegateNudge.visible}
                 isDelegating={delegationLifecycle.isInFlight}
                 className="mt-3"
               />
