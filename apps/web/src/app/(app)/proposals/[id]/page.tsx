@@ -33,6 +33,14 @@ function shortenAddress(addr: string): string {
 import { fetchVoteTotals, type VoteTotals } from "@/lib/proposal-events";
 import { fmt, pct } from "@/lib/voteDisplay";
 import { PartialHistoryNotice } from "@/components/PartialHistoryNotice";
+import { ProposalHiddenBanner } from "@/components/proposal/ProposalHiddenBanner";
+import {
+  canModerateProposalVisibility,
+  getHiddenProposalRecord,
+  hideProposal,
+  unhideProposal,
+  type HiddenProposalRecord,
+} from "@/lib/proposals/hidden";
 import { useProposalDiscovery } from "@/hooks/useProposalDiscovery";
 import { ProposalMetadataDisplay } from "@/components/proposal/ProposalMetadataDisplay";
 import { SupersedeNotice } from "@/components/proposal/SupersedeNotice";
@@ -96,6 +104,12 @@ export default function ProposalDetailPage({
   const [voteReceipt, setVoteReceipt] = useState<
     (VoteReceiptProps & { governor: string; voter: string }) | null
   >(null);
+  const [hiddenRecord, setHiddenRecord] = useState<HiddenProposalRecord | null>(() =>
+    community ? getHiddenProposalRecord(governorContractId, proposalIdHex) : null,
+  );
+  const canModerateHidden = Boolean(
+    community && canModerateProposalVisibility(address, community.record.communityOwner),
+  );
   const [totals, setTotals] = useState<VoteTotals | null>(null);
   const [quorum, setQuorum] = useState<bigint | null>(null);
   const [totalsError, setTotalsError] = useState<string | null>(null);
@@ -533,6 +547,40 @@ export default function ProposalDetailPage({
       <LiveStatus className="mt-2 text-sm text-slate-400">
         {shareStatus}
       </LiveStatus>
+
+      {hiddenRecord && (
+        <ProposalHiddenBanner
+          record={hiddenRecord}
+          canModerate={canModerateHidden}
+          onUnhide={() => {
+            if (!community) return;
+            const next = unhideProposal(governorContractId, {
+              proposalId: proposalIdHex,
+              actorAddress: address,
+              communityOwner: community.record.communityOwner,
+            });
+            setHiddenRecord(next[proposalIdHex] ?? null);
+          }}
+        />
+      )}
+      {!hiddenRecord && canModerateHidden && community && (
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => {
+              const next = hideProposal(governorContractId, {
+                proposalId: proposalIdHex,
+                actorAddress: address,
+                communityOwner: community.record.communityOwner,
+              });
+              setHiddenRecord(next[proposalIdHex] ?? null);
+            }}
+            className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800"
+          >
+            Hide from public lists
+          </button>
+        </div>
+      )}
 
       <dl className="mt-6 grid gap-3 rounded-xl border border-slate-800 bg-[#151b2b] p-5 text-sm sm:grid-cols-2">
         <div>
