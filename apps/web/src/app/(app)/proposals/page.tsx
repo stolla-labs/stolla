@@ -27,6 +27,17 @@ import { contractIds } from "@/lib/stellar";
 import { SkeletonProposalRow } from "@/components/ui/Skeleton";
 import { ProposalSummaryCard } from "@/components/ProposalSummaryCard";
 import { ProposalMetadataFields } from "@/components/proposal/ProposalMetadataFields";
+import {
+  UsdcSpendComposer,
+  type ComposerActionMode,
+} from "@/components/proposal/UsdcSpendComposer";
+import {
+  encodeTreasurySpendAction,
+  getSpendAssetOptions,
+  validateTreasurySpendDraft,
+  type TreasurySpendDraftInput,
+} from "@/lib/treasury/spendDraft";
+import { stellarNetwork } from "@/lib/stellar";
 import { PreSubmitSummary } from "@/components/PreSubmitSummary";
 import { AppButton } from "@/components/ui/AppButton";
 import { MainnetWriteGate, mainnetWritesBlocked } from "@/components/MainnetWriteGate";
@@ -86,6 +97,20 @@ export default function ProposalsPage() {
   const [savedDraft, setSavedDraft] = useState<ProposalMetadataDraft | null>(
     null,
   );
+  const [actionMode, setActionMode] = useState<ComposerActionMode>("signaling");
+  const [spendShowValidation, setSpendShowValidation] = useState(false);
+  const [spendDraft, setSpendDraft] = useState<TreasurySpendDraftInput>(() => {
+    const defaultAsset = getSpendAssetOptions(stellarNetwork)[0];
+    return {
+      treasuryContractId: process.env.NEXT_PUBLIC_TREASURY_CONTRACT_ID?.trim() ?? "",
+      assetContractId: defaultAsset?.contractId ?? "",
+      assetSymbol: defaultAsset?.symbol ?? "USDC",
+      decimals: defaultAsset?.decimals ?? 7,
+      recipient: "",
+      amount: "",
+      memo: "",
+    };
+  });
 
   useEffect(() => {
     if (!contractIds.governor) return;
@@ -328,6 +353,38 @@ export default function ProposalsPage() {
       setStatus(null);
       return;
     }
+
+    let actionRecord: {
+      targets: string[];
+      functions: string[];
+      args: ReturnType<typeof encodeTreasurySpendAction>["args"];
+    } = {
+      targets: [address],
+      functions: ["noop"],
+      args: [[]],
+    };
+
+    if (actionMode === "treasury_spend") {
+      setSpendShowValidation(true);
+      const spendCheck = validateTreasurySpendDraft(spendDraft);
+      if (Object.keys(spendCheck.errors).length > 0 || spendCheck.rawAmount === null) {
+        setStatus({
+          message:
+            Object.values(spendCheck.errors)[0] ??
+            "Fix treasury spend fields before submitting.",
+          tone: "error",
+        });
+        return;
+      }
+      actionRecord = encodeTreasurySpendAction({
+        treasuryContractId: spendDraft.treasuryContractId,
+        assetContractId: spendDraft.assetContractId,
+        recipient: spendDraft.recipient,
+        rawAmount: spendCheck.rawAmount,
+        memo: spendDraft.memo,
+      });
+    }
+
     if (proposeLifecycle.isInFlight) return;
 
     const descriptionSnapshot = serializeProposalMetadata(draftSnapshot);
@@ -341,9 +398,9 @@ export default function ProposalsPage() {
         signTransaction,
       });
       return client.propose({
-        targets: [address],
-        functions: ["noop"],
-        args: [[]],
+        targets: actionRecord.targets,
+        functions: actionRecord.functions,
+        args: actionRecord.args,
         description: descriptionSnapshot,
         proposer: address,
       });
@@ -471,6 +528,13 @@ export default function ProposalsPage() {
                 errors={metadataErrors}
                 supersedesCaution={supersedesCaution}
                 onChange={updateMetadataField}
+              />
+              <UsdcSpendComposer
+                mode={actionMode}
+                onModeChange={setActionMode}
+                draft={spendDraft}
+                onDraftChange={setSpendDraft}
+                showValidation={spendShowValidation}
               />
             </div>
           )}
