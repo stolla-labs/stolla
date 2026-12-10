@@ -8,6 +8,7 @@ import { AppButton } from "@/components/ui/AppButton";
 import { MainnetWriteGate, mainnetWritesBlocked } from "@/components/MainnetWriteGate";
 import { AppLinkButton } from "@/components/ui/AppLinkButton";
 import { LiveStatus } from "@/components/ui/LiveStatus";
+import { mapTransactionError } from "@/lib/transactionErrors";
 import { OnChainIdentifier } from "@/components/ui/OnChainIdentifier";
 import { useWallet } from "@/context/WalletProvider";
 import {
@@ -95,7 +96,7 @@ function friendlyError(error: unknown): string {
   if (/insufficient|resource/i.test(message)) {
     return "Simulation found insufficient transaction resources. No wallet signature was requested.";
   }
-  return message || "Community deployment failed.";
+  return mapTransactionError(error).body;
 }
 
 export function CommunityDeploymentPanel({

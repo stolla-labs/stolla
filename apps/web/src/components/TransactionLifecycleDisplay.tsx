@@ -2,6 +2,7 @@
 
 import { type TransactionStage } from "@/hooks/useTransactionLifecycle";
 import { LiveStatus } from "@/components/ui/LiveStatus";
+import { mapTransactionError } from "@/lib/transactionErrors";
 
 export type TransactionAction = "vote" | "cancel" | "execute";
 
@@ -235,11 +236,26 @@ export function TransactionLifecycleDisplay({
       )}
 
       {/* Error display */}
-      {error && (
-        <p className="mt-3 text-sm text-rose-400">
-          {error}
-        </p>
-      )}
+      {error && (() => {
+        const mapped = mapTransactionError(error);
+        return (
+          <div className="mt-3 space-y-1.5 rounded-lg border border-rose-500/30 bg-rose-950/20 p-3 text-sm text-rose-200">
+            <p className="font-medium text-rose-300">{mapped.title}</p>
+            <p className="text-rose-200">{mapped.body}</p>
+            <p className="text-xs text-rose-300/90">{mapped.cta}</p>
+            {mapped.diagnostic && (
+              <details className="pt-1 text-xs text-slate-400">
+                <summary className="cursor-pointer hover:text-slate-200">
+                  Technical details
+                </summary>
+                <pre className="mt-1 whitespace-pre-wrap break-all font-mono text-[11px] text-slate-400">
+                  {mapped.diagnostic}
+                </pre>
+              </details>
+            )}
+          </div>
+        );
+      })()}
 
       <LiveStatus tone={isFailure ? "error" : "routine"} className="sr-only">
         {lifecycleAnnouncement(stage, error, action)}

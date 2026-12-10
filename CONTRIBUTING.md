@@ -195,6 +195,16 @@ is specified.
 - Every PR should reference at least one issue.
 - Use `Closes #N` in the PR description to auto-close the issue on merge.
 
+### Adding transaction error mappings
+
+Transaction simulation, submission, pinning, and config errors are centralized in
+`apps/web/src/lib/transactionErrors.ts` (`TRANSACTION_ERROR_CATALOG`):
+
+1. Add a new category to `TRANSACTION_ERROR_CATEGORIES` if needed.
+2. Add its `{ title, body, cta, retryable }` entry to `TRANSACTION_ERROR_CATALOG`.
+3. Match the SDK/RPC error pattern in `classify(error)` and add unit tests in
+   `apps/web/src/lib/transactionErrors.test.ts`.
+
 ## Pull request process
 
 1. Create a feature branch from `main`.
