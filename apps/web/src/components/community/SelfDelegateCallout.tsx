@@ -15,6 +15,8 @@ export type SelfDelegateCalloutProps = {
   nftContractId?: string;
   onDelegationSuccess?: () => void | Promise<void>;
   onDelegate?: () => void | Promise<void>;
+  onDismiss?: () => void;
+  dismissed?: boolean;
   isDelegating?: boolean;
   className?: string;
 };
@@ -41,16 +43,19 @@ export function SelfDelegateCallout({
   nftContractId,
   onDelegationSuccess,
   onDelegate,
+  onDismiss,
+  dismissed: controlledDismissed,
   isDelegating,
   className = "",
 }: SelfDelegateCalloutProps) {
   const { address, signTransaction } = useWallet();
   const internalLifecycle = useOperationLifecycle();
-  const [dismissed, setDismissed] = useState(false);
+  const [internalDismissed, setInternalDismissed] = useState(false);
 
   // Criteria: CTA appears only when balance > 0 and votes == 0
   const hasBalance = isPositiveBalance(balance);
   const zeroVotes = isZeroVotingPower(votes);
+  const dismissed = controlledDismissed ?? internalDismissed;
   const shouldDisplay = hasBalance && zeroVotes && !dismissed;
 
   if (!shouldDisplay) {
@@ -109,7 +114,10 @@ export function SelfDelegateCallout({
         </div>
         <button
           type="button"
-          onClick={() => setDismissed(true)}
+          onClick={() => {
+            setInternalDismissed(true);
+            onDismiss?.();
+          }}
           className="rounded px-2 py-1 text-xs text-indigo-300 transition-colors hover:bg-indigo-900/60 hover:text-white"
           aria-label="Dismiss self-delegation notice"
         >

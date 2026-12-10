@@ -24,6 +24,7 @@ import {
 import { truncateMiddle } from "@/lib/truncate";
 import { CommunityMemberRoster } from "@/components/community/CommunityMemberRoster";
 import { GuardianControls } from "@/components/community/GuardianControls";
+import { CommunityHomeDelegateNudge } from "@/components/community/CommunityHomeDelegateNudge";
 import { readMetadataOverlay } from "@/lib/community/settings";
 import { useCommunityWatchlist } from "@/hooks/useCommunityWatchlist";
 import { hasInviteIntent } from "@/lib/community/invite";
@@ -326,6 +327,11 @@ export default function CommunityDetailPage() {
       <LiveStatus className="mt-3 text-sm text-slate-400">
         {copyStatus}
       </LiveStatus>
+
+      <CommunityHomeDelegateNudge
+        communityId={record.id}
+        nftContractId={record.nftContract}
+      />
 
       {metadata ? (
         <p className="mt-6 break-words leading-7 text-slate-300 [overflow-wrap:anywhere]">
