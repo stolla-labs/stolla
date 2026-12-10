@@ -2,6 +2,7 @@
 
 import { CommunityAvatar } from "@/components/CommunityAvatar";
 import { CommunityActivityBadge } from "@/components/community/CommunityActivityBadge";
+import { VerifiedCommunityBadge } from "@/components/community/VerifiedCommunityBadge";
 import { AppButton } from "@/components/ui/AppButton";
 import { AppLinkButton } from "@/components/ui/AppLinkButton";
 import { useCommunityMembership } from "@/hooks/useCommunityMembership";
@@ -43,6 +44,7 @@ export function CommunityCard({ community }: { community: CommunityView }) {
               {name}
             </h2>
             <CommunityActivityBadge activity={community.activity} />
+            <VerifiedCommunityBadge communityId={record.id} />
             {membershipText &&
             (membership === "member" ||
               membership === "non_member" ||
