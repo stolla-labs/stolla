@@ -23,6 +23,7 @@ import {
 } from "@/lib/stellarExplorer";
 import { truncateMiddle } from "@/lib/truncate";
 import { CommunityMemberRoster } from "@/components/community/CommunityMemberRoster";
+import { CommunityFaqAccordion } from "@/components/community/CommunityFaqAccordion";
 import { GuardianControls } from "@/components/community/GuardianControls";
 import { readMetadataOverlay } from "@/lib/community/settings";
 import { useCommunityWatchlist } from "@/hooks/useCommunityWatchlist";
@@ -455,6 +456,8 @@ export default function CommunityDetailPage() {
       <div className="mt-6">
         <CommunityInviteLinkBuilder communityId={record.id} />
       </div>
+
+      <CommunityFaqAccordion communityId={record.id} />
 
       <CommunityMemberRoster nftContractId={record.nftContract} />
 
