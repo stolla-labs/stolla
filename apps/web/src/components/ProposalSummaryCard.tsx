@@ -43,6 +43,8 @@ export type ProposalSummaryCardProps = {
    * current one is how a voter reads the wrong text.
    */
   supersededBy?: string | null;
+  /** True when the community owner soft-hid this proposal from default lists. */
+  hiddenByOwner?: boolean;
 };
 
 function OptionalMeta({
@@ -120,6 +122,7 @@ export function ProposalSummaryCard({
   onCopyId,
   href,
   supersededBy = null,
+  hiddenByOwner = false,
 }: ProposalSummaryCardProps) {
   const { proposalId } = summary;
   const stateText =
@@ -163,6 +166,15 @@ export function ProposalSummaryCard({
               data-testid="superseded-chip"
             >
               Superseded
+            </span>
+          )}
+          {hiddenByOwner && (
+            <span
+              className="shrink-0 rounded border border-slate-600 px-1.5 py-0.5 text-xs text-slate-300"
+              title="Hidden from default lists by community owner"
+              data-testid="hidden-proposal-chip"
+            >
+              Hidden
             </span>
           )}
         </span>

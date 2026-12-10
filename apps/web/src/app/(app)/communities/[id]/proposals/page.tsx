@@ -25,6 +25,15 @@ import {
 import { ALL_PROPOSAL_STATES } from "@/lib/proposals/state-filter";
 import { useProposalStateQuery } from "@/lib/proposals/useProposalStateQuery";
 import { SavedViews } from "@/components/proposals/SavedViews";
+import { useWallet } from "@/context/WalletProvider";
+import {
+  canModerateProposalVisibility,
+  filterVisibleProposals,
+  hideProposal,
+  readHiddenProposals,
+  unhideProposal,
+  type HiddenProposalRecord,
+} from "@/lib/proposals/hidden";
 
 const PAGE_SIZE = 10;
 const ALL_STATES = ALL_PROPOSAL_STATES;
@@ -63,6 +72,16 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
   const [retrying, setRetrying] = useState<string[]>([]);
   const [filter, setFilter] = useProposalStateQuery();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const wallet = useWallet();
+  const viewerAddress = wallet?.address ?? null;
+  const canModerate = canModerateProposalVisibility(
+    viewerAddress,
+    community.record.communityOwner,
+  );
+  const [hiddenMap, setHiddenMap] = useState<Record<string, HiddenProposalRecord>>(() =>
+    readHiddenProposals(governorContract),
+  );
+  const [showHidden, setShowHidden] = useState(false);
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -123,10 +142,12 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
   const availableStates = PROPOSAL_STATE_ORDER.filter((state) =>
     Object.values(states).includes(state),
   );
+  const hiddenCount = proposals.filter((proposal) => proposal.id in hiddenMap).length;
+  const visibilityFiltered = filterVisibleProposals(proposals, hiddenMap, showHidden);
   const stateFiltered =
     filter === ALL_STATES
-      ? proposals
-      : proposals.filter((proposal) => states[proposal.id] === filter);
+      ? visibilityFiltered
+      : visibilityFiltered.filter((proposal) => states[proposal.id] === filter);
   const searchTerm = query.trim().toLowerCase();
   const filtered = searchTerm
     ? stateFiltered.filter((proposal) => {
@@ -226,13 +247,23 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
           )}
         </div>
 
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <SavedViews
             /* Scoped to the registry id rather than the URL segment: the same
                community reached by a different route keeps its presets. */
             scope={community.record.id}
             onApply={() => setVisibleCount(PAGE_SIZE)}
           />
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              aria-pressed={showHidden}
+              onClick={() => setShowHidden((current) => !current)}
+              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              {showHidden ? `Hide hidden (${hiddenCount})` : `Show hidden (${hiddenCount})`}
+            </button>
+          )}
         </div>
 
         {loading && proposals.length === 0 && (
@@ -289,7 +320,9 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
           <p className="mt-3 text-sm text-slate-400">
             {searchTerm
               ? "No proposals match your search."
-              : "No proposals match this state."}
+              : hiddenCount > 0 && !showHidden && filter === ALL_STATES
+                ? "All loaded proposals are currently hidden. Enable \"Show hidden\" to inspect them."
+                : "No proposals match this state."}
           </p>
         )}
 
@@ -298,8 +331,9 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
             {visible.map((proposal) => {
               const state = states[proposal.id];
               const unavailable = state === "unavailable";
+              const isHidden = proposal.id in hiddenMap;
               return (
-                <li key={proposal.id}>
+                <li key={proposal.id} className="space-y-1">
                   <ProposalSummaryCard
                     summary={{
                       proposalId: proposal.id,
@@ -309,6 +343,7 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
                     }}
                     currentLedger={latestLedger}
                     showDescription
+                    hiddenByOwner={isHidden}
                     supersededBy={supersededByFor(proposal.id)}
                     href={`/communities/${community.record.id}/proposals/${proposal.id}`}
                     stateStatus={
@@ -333,6 +368,30 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
                       void navigator.clipboard.writeText(proposal.id)
                     }
                   />
+                  {canModerate && (
+                    <div className="flex justify-end px-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = isHidden
+                            ? unhideProposal(governorContract, {
+                                proposalId: proposal.id,
+                                actorAddress: viewerAddress,
+                                communityOwner: community.record.communityOwner,
+                              })
+                            : hideProposal(governorContract, {
+                                proposalId: proposal.id,
+                                actorAddress: viewerAddress,
+                                communityOwner: community.record.communityOwner,
+                              });
+                          setHiddenMap(next);
+                        }}
+                        className="text-xs text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
+                      >
+                        {isHidden ? "Unhide proposal" : "Hide from list"}
+                      </button>
+                    </div>
+                  )}
                 </li>
               );
             })}
