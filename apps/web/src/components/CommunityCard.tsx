@@ -10,6 +10,7 @@ import {
   membershipLabel,
 } from "@/lib/community/membership";
 import type { CommunityView } from "@/lib/community/types";
+import { readCommunityBranding } from "@/lib/community/branding";
 import { truncateMiddle } from "@/lib/truncate";
 
 const MEMBERSHIP_STYLES: Record<
@@ -28,9 +29,27 @@ export function CommunityCard({ community }: { community: CommunityView }) {
   const membershipText = membershipLabel(membership);
   const watchlist = useCommunityWatchlist();
   const watched = watchlist.isWatched(record.id);
+  const branding = readCommunityBranding(record.id);
+  const accentStyle = branding?.accentColor
+    ? {
+        backgroundColor: branding.accentColor,
+        color: branding.accentTextColor ?? "#ffffff",
+        borderColor: branding.accentColor,
+      }
+    : undefined;
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-xl border border-slate-800 bg-[#151b2b] p-4 sm:p-5">
+      {branding?.coverImageUrl && (
+        <div className="mb-3 overflow-hidden rounded-lg border border-slate-800 bg-[#0b0f19]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={branding.coverImageUrl}
+            alt={`${name} cover`}
+            className="aspect-[3/1] w-full object-cover"
+          />
+        </div>
+      )}
       <div className="flex min-w-0 items-start gap-3">
         <CommunityAvatar
           communityId={record.id}
@@ -117,6 +136,7 @@ export function CommunityCard({ community }: { community: CommunityView }) {
           href={`/communities/${record.id}`}
           aria-label={`View ${name} community details`}
           tone="primary"
+          style={accentStyle}
           className="sm:self-start"
         >
           View community

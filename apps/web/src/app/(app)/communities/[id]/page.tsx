@@ -25,6 +25,7 @@ import { truncateMiddle } from "@/lib/truncate";
 import { CommunityMemberRoster } from "@/components/community/CommunityMemberRoster";
 import { GuardianControls } from "@/components/community/GuardianControls";
 import { readMetadataOverlay } from "@/lib/community/settings";
+import { readCommunityBranding } from "@/lib/community/branding";
 import { useCommunityWatchlist } from "@/hooks/useCommunityWatchlist";
 import { hasInviteIntent } from "@/lib/community/invite";
 
@@ -251,8 +252,16 @@ export default function CommunityDetailPage() {
   const { community } = result;
   const { metadata, metadataError, record, governance } = community;
   const overlay = readMetadataOverlay(record.id);
+  const branding = readCommunityBranding(record.id);
   const name = overlay?.name ?? metadata?.name ?? `Community ${truncateMiddle(record.id, 8, 6)}`;
   const metadataUri = overlay?.metadataUri ?? record.metadataUri;
+  const accentStyle = branding?.accentColor
+    ? {
+        backgroundColor: branding.accentColor,
+        color: branding.accentTextColor ?? "#ffffff",
+        borderColor: branding.accentColor,
+      }
+    : undefined;
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl px-4 py-10">
@@ -266,6 +275,17 @@ export default function CommunityDetailPage() {
       {showInviteBanner && (
         <div className="mt-5">
           <CommunityInviteBanner communityName={name} />
+        </div>
+      )}
+
+      {branding?.coverImageUrl && (
+        <div className="mt-5 overflow-hidden rounded-xl border border-slate-800 bg-[#0b0f19]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={branding.coverImageUrl}
+            alt={`${name} cover`}
+            className="aspect-[4/1] w-full object-cover"
+          />
         </div>
       )}
 
@@ -366,6 +386,7 @@ export default function CommunityDetailPage() {
         <AppLinkButton
           href={`/communities/${record.id}/proposals`}
           tone="primary"
+          style={accentStyle}
         >
           View community proposals
         </AppLinkButton>
