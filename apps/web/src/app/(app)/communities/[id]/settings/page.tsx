@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
 import { CommunityInviteLinkBuilder } from "@/components/community/CommunityInviteLinkBuilder";
+import { CommunityCreatorAnalyticsPanel } from "@/components/community/CommunityCreatorAnalyticsPanel";
 import { useWallet } from "@/context/WalletProvider";
 import { useCommunityRegistry } from "@/lib/community/CommunityRegistryProvider";
 import { previewCommunityMetadata, publishCommunityMetadata } from "@/lib/community/publishMetadata";
@@ -162,6 +163,12 @@ export default function CommunitySettingsPage() {
       <div className="mt-6">
         <CommunityInviteLinkBuilder communityId={community.record.id} />
       </div>
+      <CommunityCreatorAnalyticsPanel
+        communityId={community.record.id}
+        communityOwner={community.record.communityOwner}
+        nftContractId={community.record.nftContract}
+        governorContractId={community.record.governorContract}
+      />
     </div>
   );
 }

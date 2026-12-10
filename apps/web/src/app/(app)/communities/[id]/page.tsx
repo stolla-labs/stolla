@@ -24,6 +24,7 @@ import {
 import { truncateMiddle } from "@/lib/truncate";
 import { CommunityMemberRoster } from "@/components/community/CommunityMemberRoster";
 import { GuardianControls } from "@/components/community/GuardianControls";
+import { CommunityCreatorAnalyticsPanel } from "@/components/community/CommunityCreatorAnalyticsPanel";
 import { readMetadataOverlay } from "@/lib/community/settings";
 import { useCommunityWatchlist } from "@/hooks/useCommunityWatchlist";
 import { hasInviteIntent } from "@/lib/community/invite";
@@ -506,6 +507,12 @@ export default function CommunityDetailPage() {
       </section>
 
       <CommunityOwnershipSettings record={record} refresh={load} />
+      <CommunityCreatorAnalyticsPanel
+        communityId={record.id}
+        communityOwner={record.communityOwner}
+        nftContractId={record.nftContract}
+        governorContractId={record.governorContract}
+      />
       <PriceOracleDebugPanel />
     </div>
   );
