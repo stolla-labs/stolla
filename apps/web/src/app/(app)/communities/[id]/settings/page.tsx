@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
 import { CommunityInviteLinkBuilder } from "@/components/community/CommunityInviteLinkBuilder";
 import { CreatorAnalyticsPanel } from "@/components/community/CreatorAnalyticsPanel";
+import { DiscordWebhookSettings } from "@/components/community/DiscordWebhookSettings";
 import { OwnerOnboardingRestore } from "@/components/community/OwnerOnboardingRestore";
 import { useWallet } from "@/context/WalletProvider";
 import { useCommunityRegistry } from "@/lib/community/CommunityRegistryProvider";
@@ -196,6 +197,9 @@ export default function CommunitySettingsPage() {
         createdAtLedger={community.record.createdAtLedger}
         viewerAddress={address}
       />
+      {address ? (
+        <DiscordWebhookSettings communityId={community.record.id} ownerAddress={address} />
+      ) : null}
     </div>
   );
 }
