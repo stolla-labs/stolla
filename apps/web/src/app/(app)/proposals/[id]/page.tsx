@@ -36,6 +36,10 @@ import { PartialHistoryNotice } from "@/components/PartialHistoryNotice";
 import { useProposalDiscovery } from "@/hooks/useProposalDiscovery";
 import { ProposalMetadataDisplay } from "@/components/proposal/ProposalMetadataDisplay";
 import { SupersedeNotice } from "@/components/proposal/SupersedeNotice";
+import {
+  ProposalOutcomeSummary,
+  proposalCanonicalPath,
+} from "@/components/proposal/ProposalOutcomeSummary";
 import { graphFromProposals } from "@/lib/proposals/supersede";
 import { LEDGER_TIME_ASSUMPTION_NOTE } from "@/lib/community/governanceDisplay";
 import { formatProposalDeadlineEstimate } from "@/lib/proposalDeadline";
@@ -767,6 +771,16 @@ export default function ProposalDetailPage({
       </section>
 
 
+      <ProposalOutcomeSummary
+        state={proposal.state}
+        totals={totals}
+        quorum={quorum}
+        incomplete={totalsIncomplete}
+        canonicalPath={proposalCanonicalPath(
+          proposalIdHex,
+          community?.record.id,
+        )}
+      />
       <section className="mt-6 rounded-xl border border-slate-800 bg-[#151b2b] p-5">
         <h2 className="font-semibold text-slate-100">Cast vote</h2>
         <label
