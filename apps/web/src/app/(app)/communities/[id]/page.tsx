@@ -453,7 +453,7 @@ export default function CommunityDetailPage() {
       </section>
 
       <div className="mt-6">
-        <CommunityInviteLinkBuilder communityId={record.id} />
+        <CommunityInviteLinkBuilder owner={record.communityOwner} communityId={record.id} />
       </div>
 
       <CommunityMemberRoster nftContractId={record.nftContract} />

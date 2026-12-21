@@ -8,6 +8,7 @@ const COPY_FEEDBACK_MS = 2000;
 
 export interface CommunityInviteLinkBuilderProps {
   communityId: string;
+  owner?: string;
   className?: string;
 }
 
@@ -17,7 +18,7 @@ export interface CommunityInviteLinkBuilderProps {
  * see lib/community/invite.ts for why this is never a signed/privileged
  * token.
  */
-export function CommunityInviteLinkBuilder({ communityId, className }: CommunityInviteLinkBuilderProps) {
+export function CommunityInviteLinkBuilder({ communityId, className, owner }: CommunityInviteLinkBuilderProps) {
   const [origin, setOrigin] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -41,6 +42,9 @@ export function CommunityInviteLinkBuilder({ communityId, className }: Community
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
+      if (owner) window.dispatchEvent(new CustomEvent("stolla:invite-copied",{
+        detail:{community:communityId,owner}
+      }));
     } catch {
       setCopied(false);
     }

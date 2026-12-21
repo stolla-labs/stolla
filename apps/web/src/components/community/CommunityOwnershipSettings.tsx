@@ -1,4 +1,5 @@
 "use client";
+import { appendAudit } from "@/lib/community/owner-audit";
 
 import { useEffect, useState } from "react";
 import { useWallet } from "@/context/WalletProvider";
@@ -78,6 +79,7 @@ export function CommunityOwnershipSettings({ record, refresh }: Props) {
           <p>The recipient must accept by ledger {simulation.deadline}. You keep mint authority until then.</p>
           <AppButton disabled={busy} onClick={() => void run(async () => {
             await communityOwnership.begin(simulation);
+            appendAudit(record.id,address,owner,"transfer",simulation.destination);
             setSimulation(null);
             setNotice(`Transfer started for ${simulation.destination}. Ask that address to accept it before ledger ${simulation.deadline}.`);
             await refreshOwner();

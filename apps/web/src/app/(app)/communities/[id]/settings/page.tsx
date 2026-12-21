@@ -1,9 +1,11 @@
 "use client";
+import { appendAudit } from "@/lib/community/owner-audit";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
+import { OwnerAudit } from "@/components/community/OwnerAudit";
 import { CommunityInviteLinkBuilder } from "@/components/community/CommunityInviteLinkBuilder";
 import { useWallet } from "@/context/WalletProvider";
 import { useCommunityRegistry } from "@/lib/community/CommunityRegistryProvider";
@@ -81,6 +83,7 @@ export default function CommunitySettingsPage() {
         metadataHash: published.payload.metadataHash,
       });
       setHashPreview(published.payload.metadataHash);
+      appendAudit(community.record.id,address,owner,"settings");
       setSaved(true);
     } catch (cause) {
       retainSettingsDraft(draft);
@@ -160,7 +163,8 @@ export default function CommunitySettingsPage() {
         {pinning ? "Pinning…" : "Update metadata"}
       </AppButton>
       <div className="mt-6">
-        <CommunityInviteLinkBuilder communityId={community.record.id} />
+        <OwnerAudit id={community.record.id} address={address} owner={owner}/>
+        <CommunityInviteLinkBuilder owner={community.record.communityOwner} communityId={community.record.id} />
       </div>
     </div>
   );
