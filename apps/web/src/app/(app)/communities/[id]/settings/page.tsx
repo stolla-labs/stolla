@@ -7,6 +7,9 @@ import { useCallback, useEffect, useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
 import { OwnerAudit } from "@/components/community/OwnerAudit";
 import { CommunityInviteLinkBuilder } from "@/components/community/CommunityInviteLinkBuilder";
+import { CreatorAnalyticsPanel } from "@/components/community/CreatorAnalyticsPanel";
+import { DiscordWebhookSettings } from "@/components/community/DiscordWebhookSettings";
+import { OwnerOnboardingRestore } from "@/components/community/OwnerOnboardingRestore";
 import { useWallet } from "@/context/WalletProvider";
 import { useCommunityRegistry } from "@/lib/community/CommunityRegistryProvider";
 import { previewCommunityMetadata, publishCommunityMetadata } from "@/lib/community/publishMetadata";
@@ -18,6 +21,7 @@ import {
 } from "@/lib/community/settings";
 import type { Community } from "@/lib/community/types";
 import { createIpfsPinClient } from "@/lib/ipfs/pin";
+import { mapPinError } from "@/lib/transactionErrors";
 
 function draftFrom(name: string, description: string, symbol: string): CommunityMetadataDraft {
   return {
@@ -38,6 +42,8 @@ export default function CommunitySettingsPage() {
   const [description, setDescription] = useState("");
   const [hashPreview, setHashPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [showErrorDetail, setShowErrorDetail] = useState(false);
   const [saved, setSaved] = useState(false);
   const [pinning, setPinning] = useState(false);
 
@@ -69,6 +75,8 @@ export default function CommunitySettingsPage() {
     const draft = retainSettingsDraft({ name, description });
     setPinning(true);
     setError(null);
+    setErrorDetail(null);
+    setShowErrorDetail(false);
     setSaved(false);
     try {
       const published = await publishCommunityMetadata(
@@ -89,7 +97,14 @@ export default function CommunitySettingsPage() {
       retainSettingsDraft(draft);
       setName(draft.name);
       setDescription(draft.description);
-      setError(cause instanceof Error ? cause.message : "Pin failed. Your draft is still here.");
+      const mapped = mapPinError(cause);
+      setError(
+        mapped.category === "unknown"
+          ? "Pin failed. Your draft is still here."
+          : mapped.message,
+      );
+      setErrorDetail(mapped.diagnostic);
+      setShowErrorDetail(mapped.category === "unknown" && mapped.showDetail);
     } finally {
       setPinning(false);
     }
@@ -152,9 +167,17 @@ export default function CommunitySettingsPage() {
         <p className="mt-3 break-all font-mono text-xs text-slate-400">Hash preview: {hashPreview}</p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-3 text-sm text-rose-300">
-          {error}
-        </p>
+        <div role="alert" className="mt-3 text-sm text-rose-300">
+          <p>{error}</p>
+          {showErrorDetail && errorDetail ? (
+            <details className="mt-2 text-xs">
+              <summary className="cursor-pointer">Technical detail</summary>
+              <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono [overflow-wrap:anywhere]">
+                {errorDetail}
+              </pre>
+            </details>
+          ) : null}
+        </div>
       ) : null}
       {saved ? (
         <p className="mt-3 text-sm text-emerald-300">Metadata updated for this session. Open the community page to see it.</p>
@@ -166,6 +189,21 @@ export default function CommunitySettingsPage() {
         <OwnerAudit id={community.record.id} address={address} owner={owner}/>
         <CommunityInviteLinkBuilder owner={community.record.communityOwner} communityId={community.record.id} />
       </div>
+      <OwnerOnboardingRestore
+        communityId={community.record.id}
+        communityOwner={community.record.communityOwner}
+      />
+      <CreatorAnalyticsPanel
+        communityId={community.record.id}
+        owner={community.record.communityOwner}
+        nftContractId={community.record.nftContract}
+        governorContractId={community.record.governorContract}
+        createdAtLedger={community.record.createdAtLedger}
+        viewerAddress={address}
+      />
+      {address ? (
+        <DiscordWebhookSettings communityId={community.record.id} ownerAddress={address} />
+      ) : null}
     </div>
   );
 }

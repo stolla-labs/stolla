@@ -29,4 +29,20 @@ describe("pre-submit summary", () => {
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(screen.getByText("Estimated fee 0.01 XLM")).toBeTruthy();
   });
+
+  it("shows decoded effects and a warning for an unrecognized call", () => {
+    render(
+      <PreSubmitSummary
+        simulation={{
+          ok: true,
+          message: "Simulation succeeded.",
+          effects: ["Unrecognized call to upgrade on CABC (1 arguments)."],
+          warning: "Review the target and arguments before confirming.",
+        }}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Unrecognized call to upgrade/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Review the target and arguments/);
+  });
 });

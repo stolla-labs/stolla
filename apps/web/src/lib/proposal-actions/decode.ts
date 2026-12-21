@@ -18,6 +18,8 @@ export type ProposalActionContext = {
    * other target is never presented as a Treasury payment.
    */
   treasuryContractId?: string | null;
+  /** Allows the Governor's proposer-targeted noop to be shown as signaling. */
+  proposerAddress?: string | null;
 };
 
 export type TreasuryPaymentAction = {
@@ -170,6 +172,12 @@ export function decodeProposalActions(
     };
   }
   if (targets.length === 0) return { kind: "signaling" };
+  if (
+    targets.length === 1 &&
+    targets[0] === context.proposerAddress &&
+    functions[0] === "noop" &&
+    args[0].length === 0
+  ) return { kind: "signaling" };
 
   return {
     kind: "actions",

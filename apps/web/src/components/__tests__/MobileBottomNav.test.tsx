@@ -16,6 +16,7 @@ const wallet = (address: string | null, connect = vi.fn()) => ({
   connect,
   disconnect: vi.fn(),
   signTransaction: vi.fn(),
+  signMessage: vi.fn(),
   isConnecting: false,
   connectionError: null,
 }) as ReturnType<typeof useWallet>;

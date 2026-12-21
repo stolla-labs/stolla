@@ -55,6 +55,9 @@ PINATA_JWT=<pinata-jwt>
 # Lower ledger boundary for proposal event discovery (Governor deploy ledger).
 # Example (testnet): NEXT_PUBLIC_GOVERNOR_START_LEDGER=1500000
 NEXT_PUBLIC_GOVERNOR_START_LEDGER=<governor-deploy-ledger>
+# Optional Telegram vote reminders. See docs/telegram-vote-reminders.md.
+# TELEGRAM_BOT_TOKEN=<bot-token>
+# TELEGRAM_BOT_USERNAME=<bot-username>
 ```
 
 `NEXT_PUBLIC_GOVERNOR_START_LEDGER` must be a positive integer. Use the ledger
@@ -175,6 +178,9 @@ Add these environment variables in the Vercel project settings:
 | `NEXT_PUBLIC_GOVERNOR_START_LEDGER` | Governor deploy ledger from deploy script output |
 | `NEXT_PUBLIC_IPFS_GATEWAY_URL` | Public IPFS gateway ending in `/ipfs/` |
 | `PINATA_JWT` | Server-only Pinata JWT used by `/api/ipfs/pin` (required for create and mint) |
+| `DISCORD_WEBHOOK_ENCRYPTION_KEY` | Server-only 64-character hex key that encrypts stored Discord webhook URLs. See `docs/discord-proposal-alerts.md`. |
+| `DISCORD_DISPATCH_SECRET` | Server-only bearer token for `POST /api/discord/dispatch`. |
+| `DISCORD_APP_BASE_URL` | Origin used in Discord proposal deep links. |
 | `NEXT_PUBLIC_ALLOW_MAINNET_WRITES` | `true` only after the testnet-to-mainnet runbook. Default off. Mainnet create, mint, and propose stay disabled until this is set. Testnet is unchanged. |
 | `NEXT_PUBLIC_PERMISSIONLESS_CREATE` | Pilot flag, default off, ignored on mainnet. `true` lets any connected wallet create a community from the web app. Set it only when the deployed factory accepts non-owner creators. See ADR-005 addendum. |
 

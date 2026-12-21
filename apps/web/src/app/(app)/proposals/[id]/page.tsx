@@ -807,6 +807,8 @@ export default function ProposalDetailPage({
         voteType={txLifecycle.voteType}
         reason={txLifecycle.reason}
         error={txLifecycle.error}
+        errorDetail={txLifecycle.errorDetail}
+        showErrorDetail={txLifecycle.showErrorDetail}
         isTerminal={txLifecycle.isTerminal}
       />
 

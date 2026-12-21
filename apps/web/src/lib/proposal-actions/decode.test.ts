@@ -34,6 +34,14 @@ describe("decodeProposalActions", () => {
     });
   });
 
+  it("recognizes the Governor's proposer-targeted noop only for that proposer", () => {
+    const record = { targets: [MOCK_ACCOUNT_ALICE], functions: ["noop"], args: [[]] };
+    expect(decodeProposalActions(record, { proposerAddress: MOCK_ACCOUNT_ALICE })).toEqual({ kind: "signaling" });
+    expect(decodeProposalActions(record)).toMatchObject({
+      kind: "actions", actions: [{ kind: "unrecognized" }],
+    });
+  });
+
   it("decodes a Treasury payment into asset, amount, and recipient", () => {
     const decoded = decodeProposalActions(payRecord(validPayArgs()), {
       treasuryContractId: TREASURY,

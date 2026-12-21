@@ -26,6 +26,10 @@ export type TransactionLifecycleState = {
   reason: string;
   /** Error message if the transaction failed */
   error: string | null;
+  /** Truncated diagnostic for unknown failures; render only in a disclosure. */
+  errorDetail: string | null;
+  /** Whether the unknown-error diagnostic disclosure should be shown. */
+  showErrorDetail: boolean;
   /** Whether the transaction is terminal (confirmed or permanently failed) */
   isTerminal: boolean;
   /** The confirmed submission's transaction hash, when `fn` returned one. */
@@ -64,6 +68,8 @@ export function useTransactionLifecycle(options?: UseTransactionLifecycleOptions
     voteType: null,
     reason: "",
     error: null,
+    errorDetail: null,
+    showErrorDetail: false,
     isTerminal: false,
     transactionHash: null,
   });
@@ -81,6 +87,8 @@ export function useTransactionLifecycle(options?: UseTransactionLifecycleOptions
       voteType: null,
       reason: "",
       error: null,
+      errorDetail: null,
+      showErrorDetail: false,
       isTerminal: false,
       transactionHash: null,
     });
@@ -98,6 +106,8 @@ export function useTransactionLifecycle(options?: UseTransactionLifecycleOptions
         voteType,
         reason,
         error: null,
+        errorDetail: null,
+        showErrorDetail: false,
         isTerminal: false,
         transactionHash: null,
       });
@@ -130,20 +140,20 @@ export function useTransactionLifecycle(options?: UseTransactionLifecycleOptions
             ...prev,
             stage: "wallet_rejected",
             error: mapped.message,
+            errorDetail: mapped.diagnostic,
+            showErrorDetail: mapped.showDetail,
             isTerminal: true,
           }));
           return { started: true as const };
         }
 
-        if (
-          mapped.diagnostic?.includes("AlreadyVoted")  ||
-          mapped.diagnostic?.includes("already voted") ||
-          mapped.diagnostic?.includes("5016")
-        ) {
+        if (mapped.category === "already_voted") {
           setState((prev) => ({
             ...prev,
             stage: "duplicate_vote",
-            error: "You have already voted on this proposal.",
+            error: mapped.message,
+            errorDetail: mapped.diagnostic,
+            showErrorDetail: mapped.showDetail,
             isTerminal: true,
           }));
           return { started: true as const };
@@ -154,6 +164,8 @@ export function useTransactionLifecycle(options?: UseTransactionLifecycleOptions
             ...prev,
             stage: "simulation_failed",
             error: mapped.message,
+            errorDetail: mapped.diagnostic,
+            showErrorDetail: mapped.showDetail,
             isTerminal: true,
           }));
           return { started: true as const };
@@ -163,6 +175,8 @@ export function useTransactionLifecycle(options?: UseTransactionLifecycleOptions
           ...prev,
           stage: "submission_failed",
           error: mapped.message,
+          errorDetail: mapped.diagnostic,
+          showErrorDetail: mapped.showDetail,
           isTerminal: true,
         }));
         return { started: true as const };

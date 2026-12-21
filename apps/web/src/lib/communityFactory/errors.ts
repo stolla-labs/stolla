@@ -1,3 +1,5 @@
+import { mapTransactionError } from "@/lib/transactionErrors";
+
 export type CommunityDeploymentErrorKind =
   | "configuration"
   | "network"
@@ -26,19 +28,13 @@ export function toCommunityDeploymentError(
 ): CommunityDeploymentError {
   if (error instanceof CommunityDeploymentError) return error;
 
-  const message = error instanceof Error ? error.message : String(error ?? "");
-  const lower = message.toLowerCase();
+  const mapped = mapTransactionError(error);
+  const lower = (mapped.diagnostic ?? "").toLowerCase();
 
-  if (
-    lower.includes("user rejected") ||
-    lower.includes("user declined") ||
-    lower.includes("rejected by user") ||
-    lower.includes("closed the modal") ||
-    lower.includes("request rejected")
-  ) {
+  if (mapped.category === "wallet_rejected") {
     return new CommunityDeploymentError(
       "wallet_rejection",
-      "Wallet authorization was rejected. Your community details are still here.",
+      mapped.message,
       error,
     );
   }
@@ -51,29 +47,33 @@ export function toCommunityDeploymentError(
     );
   }
 
-  if (lower.includes("simulate") || lower.includes("simulation")) {
+  if (mapped.category === "simulation_failed") {
     return new CommunityDeploymentError(
       "simulation",
-      `Simulation failed: ${message}`,
+      mapped.message,
       error,
     );
   }
 
-  if (lower.includes("host") || lower.includes("rpc") || lower.includes("fetch")) {
-    return new CommunityDeploymentError("rpc", `RPC request failed: ${message}`, error);
+  if (mapped.category === "rpc_unavailable") {
+    return new CommunityDeploymentError("rpc", mapped.message, error);
   }
 
-  if (lower.includes("contract") || lower.includes("error(") || lower.includes("panic")) {
+  if (mapped.category === "contract_error" || mapped.category === "already_voted") {
     return new CommunityDeploymentError(
       "contract",
-      `CommunityFactory rejected the invocation: ${message}`,
+      mapped.message,
       error,
     );
+  }
+
+  if (mapped.category === "wallet_unavailable") {
+    return new CommunityDeploymentError("wallet", mapped.message, error);
   }
 
   return new CommunityDeploymentError(
     fallbackKind,
-    message || "Community deployment failed.",
+    mapped.message,
     error,
   );
 }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useOptionalWallet } from "@/context/WalletProvider";
 import { AppButton } from "@/components/ui/AppButton";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { truncateMiddle } from "@/lib/truncate";
+import { WalletIdentity } from "@/components/profile/WalletIdentity";
 import {
   fetchMemberRoster,
   type MemberRosterResult,
@@ -155,7 +155,7 @@ export function CommunityMemberRoster({
           <table className="w-full text-left text-sm" role="table">
             <thead>
               <tr className="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-500">
-                <th scope="col" className="pb-2 font-medium">Member address</th>
+                <th scope="col" className="pb-2 font-medium">Member</th>
                 <th scope="col" className="pb-2 font-medium text-center">Tokens</th>
                 <th scope="col" className="pb-2 font-medium text-right">NFT IDs</th>
               </tr>
@@ -178,12 +178,7 @@ export function CommunityMemberRoster({
                   >
                     <td className="py-2.5 pr-2">
                       <div className="flex items-center gap-2">
-                        <span
-                          title={member.address}
-                          className="font-mono text-slate-100"
-                        >
-                          {truncateMiddle(member.address, 8, 6)}
-                        </span>
+                        <WalletIdentity address={member.address} />
                         {isYou && (
                           <span
                             data-testid="roster-you-badge"

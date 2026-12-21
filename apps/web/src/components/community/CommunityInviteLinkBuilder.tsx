@@ -10,6 +10,7 @@ export interface CommunityInviteLinkBuilderProps {
   communityId: string;
   owner?: string;
   className?: string;
+  onCopied?: () => void;
 }
 
 /**
@@ -18,7 +19,12 @@ export interface CommunityInviteLinkBuilderProps {
  * see lib/community/invite.ts for why this is never a signed/privileged
  * token.
  */
-export function CommunityInviteLinkBuilder({ communityId, className, owner }: CommunityInviteLinkBuilderProps) {
+export function CommunityInviteLinkBuilder({
+  communityId,
+  className,
+  owner,
+  onCopied,
+}: CommunityInviteLinkBuilderProps) {
   const [origin, setOrigin] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -45,6 +51,7 @@ export function CommunityInviteLinkBuilder({ communityId, className, owner }: Co
       if (owner) window.dispatchEvent(new CustomEvent("stolla:invite-copied",{
         detail:{community:communityId,owner}
       }));
+      onCopied?.();
     } catch {
       setCopied(false);
     }

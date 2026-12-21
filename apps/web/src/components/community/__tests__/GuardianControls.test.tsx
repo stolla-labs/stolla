@@ -29,6 +29,7 @@ function renderControls(adapter: GuardianAdapter, address: string | null = guard
       connect: vi.fn(),
       disconnect: vi.fn(),
       signTransaction: vi.fn(),
+      signMessage: vi.fn(),
       isConnecting: false,
       connectionError: null,
     }}>

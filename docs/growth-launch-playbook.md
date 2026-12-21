@@ -70,10 +70,12 @@ how to vote without creator assistance.
 
 ## Day 5: enable proposal alerts
 
-1. Review the Discord alert integration tracked in
-   [issue #482](https://github.com/stolla-labs/stolla/issues/482).
-2. If it is available, configure alerts for new proposals and approaching vote
-   deadlines. If not, assign a contributor to post the same notices manually.
+1. Review the Discord alert integration in
+   [docs/discord-proposal-alerts.md](./discord-proposal-alerts.md)
+   ([issue #482](https://github.com/stolla-labs/stolla/issues/482)).
+2. Configure a community webhook for new proposals and approaching vote
+   deadlines, then send a test ping from settings. If Discord is not ready,
+   assign a contributor to post the same notices manually.
 3. Link every alert directly to the proposal detail page.
 4. Avoid urgency language that implies guaranteed financial outcomes.
 

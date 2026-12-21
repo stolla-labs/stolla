@@ -132,6 +132,8 @@ export function SelfDelegateCallout({
         stage={internalLifecycle.stage}
         operationLabel="Delegate"
         error={internalLifecycle.error}
+        errorDetail={internalLifecycle.errorDetail}
+        showErrorDetail={internalLifecycle.showErrorDetail}
         metadata={{
           transactionHash: internalLifecycle.transactionHash,
           details: internalLifecycle.outcomeKind

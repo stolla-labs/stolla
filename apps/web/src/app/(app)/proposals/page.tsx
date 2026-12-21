@@ -28,6 +28,7 @@ import { SkeletonProposalRow } from "@/components/ui/Skeleton";
 import { ProposalSummaryCard } from "@/components/ProposalSummaryCard";
 import { ProposalMetadataFields } from "@/components/proposal/ProposalMetadataFields";
 import { PreSubmitSummary } from "@/components/PreSubmitSummary";
+import { useProposalSimulation } from "@/hooks/useProposalSimulation";
 import { AppButton } from "@/components/ui/AppButton";
 import { MainnetWriteGate, mainnetWritesBlocked } from "@/components/MainnetWriteGate";
 import { truncateEnd } from "@/lib/truncate";
@@ -86,6 +87,8 @@ export default function ProposalsPage() {
   const [savedDraft, setSavedDraft] = useState<ProposalMetadataDraft | null>(
     null,
   );
+  const simulationKey = JSON.stringify([address, contractIds.governor, metadataDraft]);
+  const proposalSimulation = useProposalSimulation(simulationKey);
 
   useEffect(() => {
     if (!contractIds.governor) return;
@@ -263,13 +266,13 @@ export default function ProposalsPage() {
     if (Object.keys(states).length === 0) return;
     if (stateFilter !== ALL_FILTER && !availableStates.includes(stateFilter)) {
       // Drop a filter that is not present after states have loaded.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStateFilter(ALL_FILTER);
     }
   }, [availableStates, setStateFilter, stateFilter, states]);
 
 
   function updateMetadataField(field: ProposalMetadataField, value: string) {
+    proposalSimulation.invalidate();
     setMetadataDraft((current) => {
       const next = {
         ...current,
@@ -290,6 +293,7 @@ export default function ProposalsPage() {
 
   function continueDraft() {
     if (!savedDraft) return;
+    proposalSimulation.invalidate();
     setMetadataDraft(savedDraft);
     setCreateOpen(true);
     setSavedDraft(null);
@@ -300,7 +304,7 @@ export default function ProposalsPage() {
     setSavedDraft(null);
   }
 
-  async function handleCreateProposal() {
+  async function handleSimulateProposal() {
     if (!address) {
       setStatus({ message: "Connect your wallet first.", tone: "error" });
       return;
@@ -328,26 +332,27 @@ export default function ProposalsPage() {
       setStatus(null);
       return;
     }
-    if (proposeLifecycle.isInFlight) return;
+    if (proposeLifecycle.isInFlight || proposalSimulation.isSimulating) return;
 
     const descriptionSnapshot = serializeProposalMetadata(draftSnapshot);
     setMetadataErrors({});
     setStatus(null);
+    await proposalSimulation.simulate({
+      address,
+      description: descriptionSnapshot,
+      signTransaction,
+      actions: { targets: [address], functions: ["noop"], args: [[]] },
+    });
+  }
+
+  async function handleCreateProposal() {
+    if (!address || !proposalSimulation.transaction || proposeLifecycle.isInFlight) return;
+    const transaction = proposalSimulation.transaction;
+    const draftSnapshot = { ...metadataDraft };
+    proposalSimulation.invalidate();
     proposeLifecycle.reset();
 
-    const result = await proposeLifecycle.execute(async () => {
-      const client = createGovernorClient({
-        publicKey: address,
-        signTransaction,
-      });
-      return client.propose({
-        targets: [address],
-        functions: ["noop"],
-        args: [[]],
-        description: descriptionSnapshot,
-        proposer: address,
-      });
-    });
+    const result = await proposeLifecycle.execute(async () => transaction);
 
     if (!result.ok) {
       // Preserve entered metadata on rejection / RPC failure.
@@ -474,19 +479,17 @@ export default function ProposalsPage() {
               />
             </div>
           )}
-          <PreSubmitSummary simulation={null} onConfirm={() => void handleCreateProposal()} />
+          <PreSubmitSummary simulation={proposalSimulation.simulation} onConfirm={() => void handleCreateProposal()} />
           <AppButton
             tone="primary"
-            onClick={() => void handleCreateProposal()}
-            disabled={mainnetWritesBlocked() || !address || proposeLifecycle.isInFlight}
+            onClick={() => void handleSimulateProposal()}
+            disabled={mainnetWritesBlocked() || !address || proposeLifecycle.isInFlight || proposalSimulation.isSimulating}
             aria-describedby={
               !address ? "create-proposal-disabled-reason" : undefined
             }
             className="mt-3 w-full sm:w-auto"
           >
-            {proposeLifecycle.isInFlight
-              ? "Creating proposal…"
-              : "Create proposal"}
+            {proposalSimulation.isSimulating ? "Simulating…" : "Simulate proposal"}
           </AppButton>
           <MainnetWriteGate />
           {!address && (
@@ -501,6 +504,8 @@ export default function ProposalsPage() {
             stage={proposeLifecycle.stage}
             operationLabel="Propose"
             error={proposeLifecycle.error}
+            errorDetail={proposeLifecycle.errorDetail}
+            showErrorDetail={proposeLifecycle.showErrorDetail}
             metadata={{
               transactionHash: proposeLifecycle.transactionHash,
               details: proposeLifecycle.outcomeKind

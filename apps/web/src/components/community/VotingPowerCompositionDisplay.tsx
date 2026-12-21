@@ -1,6 +1,6 @@
 "use client";
 
-import { truncateMiddle } from "@/lib/truncate";
+import { WalletIdentity } from "@/components/profile/WalletIdentity";
 import {
   calculateVotingPowerComposition,
   type CalculateVotingPowerInput,
@@ -77,7 +77,7 @@ export function VotingPowerCompositionDisplay({
             <span>
               Delegated to{" "}
               {composition.delegateAddress
-                ? truncateMiddle(composition.delegateAddress, 6, 4)
+                ? <WalletIdentity address={composition.delegateAddress} />
                 : "another account"}
             </span>
             <span className="font-mono">{composition.delegatedOut.toString()}</span>

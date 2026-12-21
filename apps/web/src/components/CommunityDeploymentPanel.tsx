@@ -30,6 +30,7 @@ import { activeCapabilities, config } from "@/lib/stellar";
 import { buildStellarExplorerTxUrl } from "@/lib/stellarExplorer";
 import type { TransactionLifecycleStage } from "@/lib/transactionLifecycle";
 import { emitAnalytics } from "@/lib/analytics";
+import { mapTransactionError } from "@/lib/transactionErrors";
 
 type Props = {
   metadata: CommunityMetadataDraft;
@@ -87,15 +88,37 @@ function authorizationMessage(status: FactoryAuthorizationStatus): string | null
   }
 }
 
-function friendlyError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  if (/reject|declin|denied/i.test(message)) {
-    return "Wallet approval was declined. Your draft and simulation are preserved so you can review and try again.";
+function describeDeploymentError(error: unknown): {
+  message: string;
+  diagnostic: string | null;
+  showDetail: boolean;
+} {
+  const mapped = mapTransactionError(error);
+  if (mapped.category === "wallet_rejected") {
+    return {
+      message:
+        "Wallet approval was declined. Your draft and simulation are preserved so you can review and try again.",
+      diagnostic: mapped.diagnostic,
+      showDetail: false,
+    };
   }
-  if (/insufficient|resource/i.test(message)) {
-    return "Simulation found insufficient transaction resources. No wallet signature was requested.";
+  const text = (mapped.diagnostic ?? "").toLowerCase();
+  if (
+    mapped.category === "simulation_failed" &&
+    (text.includes("insufficient") || text.includes("resource"))
+  ) {
+    return {
+      message:
+        "Simulation found insufficient transaction resources. No wallet signature was requested.",
+      diagnostic: mapped.diagnostic,
+      showDetail: false,
+    };
   }
-  return message || "Community deployment failed.";
+  return {
+    message: mapped.message,
+    diagnostic: mapped.diagnostic,
+    showDetail: mapped.showDetail,
+  };
 }
 
 export function CommunityDeploymentPanel({
@@ -120,6 +143,8 @@ export function CommunityDeploymentPanel({
     useState<CommunityDeploymentSimulation | null>(null);
   const [stage, setStage] = useState<TransactionLifecycleStage>("idle");
   const [message, setMessage] = useState("");
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [showErrorDetail, setShowErrorDetail] = useState(false);
   const [transactionHash, setTransactionHash] = useState<string | null>(null);
   const [recovery, setRecovery] =
     useState<CommunityDeploymentRecovery | null>(null);
@@ -186,6 +211,8 @@ export function CommunityDeploymentPanel({
             ? "Network changed. The previous simulation was invalidated; restore the expected network to continue."
             : "Deployment inputs changed. Run a fresh simulation before wallet approval.",
         );
+        setErrorDetail(null);
+        setShowErrorDetail(false);
       }, 0);
       return () => window.clearTimeout(timeout);
     }
@@ -358,6 +385,8 @@ export function CommunityDeploymentPanel({
     setBusy(true);
     setStage("simulating");
     setMessage("Loading a fresh source sequence and Soroban resource footprint.");
+    setErrorDetail(null);
+    setShowErrorDetail(false);
     setSimulation(null);
     try {
       const result = await adapter.simulate({
@@ -382,8 +411,11 @@ export function CommunityDeploymentPanel({
       if (generation !== simulationGeneration.current) {
         return;
       }
+      const described = describeDeploymentError(error);
       setStage("failure");
-      setMessage(friendlyError(error));
+      setMessage(described.message);
+      setErrorDetail(described.diagnostic);
+      setShowErrorDetail(described.showDetail);
     } finally {
       if (generation === simulationGeneration.current) {
         inFlight.current = false;
@@ -409,6 +441,8 @@ export function CommunityDeploymentPanel({
     setBusy(true);
     setStage("awaiting_approval");
     setMessage("Approve the simulated CommunityFactory invocation in your wallet.");
+    setErrorDetail(null);
+    setShowErrorDetail(false);
     try {
       const pendingSubmission = adapter.signAndSubmit(simulation, signTransaction);
       setStage("submitting");
@@ -439,8 +473,13 @@ export function CommunityDeploymentPanel({
         setMessage(
           "The unsigned or rejected transaction expired or used a stale sequence. Rebuild it from the current draft to load a fresh sequence, timeout, and resource footprint; a new signature will be required.",
         );
+        setErrorDetail(null);
+        setShowErrorDetail(false);
       } else {
-        setMessage(friendlyError(error));
+        const described = describeDeploymentError(error);
+        setMessage(described.message);
+        setErrorDetail(described.diagnostic);
+        setShowErrorDetail(described.showDetail);
       }
     } finally {
       inFlight.current = false;
@@ -459,6 +498,8 @@ export function CommunityDeploymentPanel({
     setRegistryState("idle");
     setStage("idle");
     setMessage("Previous failed transaction acknowledged. Build a fresh deployment transaction.");
+    setErrorDetail(null);
+    setShowErrorDetail(false);
   }
 
   const expected = recovery?.expectedRecord ?? simulation?.expectedRecord;
@@ -545,6 +586,8 @@ export function CommunityDeploymentPanel({
         stage={stage}
         operationLabel="Community deployment"
         error={stage === "failure" ? message : null}
+        errorDetail={stage === "failure" ? errorDetail : null}
+        showErrorDetail={stage === "failure" && showErrorDetail}
         metadata={{
           transactionHash,
           details: expected

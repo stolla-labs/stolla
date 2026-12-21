@@ -60,6 +60,8 @@ describe("runTransactionLifecycle", () => {
       kind: "wallet_rejected",
       message:
         "You rejected the wallet request. Approve the next prompt to continue.",
+      diagnostic: "User rejected the request",
+      showDetail: false,
     });
     expect(stages.at(-1)).toBe("failure");
     expect(stages).toContain("awaiting_approval");
@@ -83,6 +85,8 @@ describe("runTransactionLifecycle", () => {
       kind: "send_failed",
       message:
         "The transaction could not be submitted. Check your connection and retry.",
+      diagnostic: "RPC send failed",
+      showDetail: false,
     });
   });
 

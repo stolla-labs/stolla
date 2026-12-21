@@ -7,6 +7,7 @@ import { useRegistryCommunity } from "@/lib/community/useRegistryCommunity";
 import { CommunityActivityControl } from "./CommunityActivityControl";
 import { CommunityBreadcrumbs } from "./CommunityBreadcrumbs";
 import { CommunityNotFound } from "./CommunityNotFound";
+import { CreatorAnalyticsPanel } from "./CreatorAnalyticsPanel";
 import { GuardianControls } from "./GuardianControls";
 
 export type CommunityDetailViewProps = {
@@ -88,12 +89,27 @@ function CommunityDetailPanel({ community, guardianAdapter }: { community: Commu
       </dl>
 
       <AppLinkButton
+        href={`/communities/${community.record.id}/claim`}
+        tone="secondary"
+        className="mt-6 mr-3"
+      >
+        Claim membership
+      </AppLinkButton>
+      <AppLinkButton
         href={`/community/${community.record.id}/proposals`}
         tone="primary"
         className="mt-6"
       >
         View proposals
       </AppLinkButton>
+
+      <CreatorAnalyticsPanel
+        communityId={community.record.id}
+        owner={community.record.communityOwner}
+        nftContractId={community.record.nftContract}
+        governorContractId={community.record.governorContract}
+        createdAtLedger={community.record.createdAtLedger}
+      />
     </div>
   );
 }

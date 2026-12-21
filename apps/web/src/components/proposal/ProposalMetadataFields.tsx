@@ -58,7 +58,7 @@ export function ProposalMetadataFields({
         id="proposal-discussion-url"
         label="Discussion link"
         optional
-        help="Optional HTTPS link to the public discussion."
+        help="Optional HTTPS link to a public discussion so voters can deliberate before deciding."
         value={value.discussionUrl ?? ""}
         error={errors.discussionUrl}
         maxLength={PROPOSAL_METADATA_LIMITS.discussionUrl}

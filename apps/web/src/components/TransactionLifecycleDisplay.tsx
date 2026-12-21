@@ -173,6 +173,8 @@ type TransactionLifecycleDisplayProps = {
   voteType: number | null;
   reason: string;
   error: string | null;
+  errorDetail?: string | null;
+  showErrorDetail?: boolean;
   isTerminal: boolean;
 };
 
@@ -186,6 +188,8 @@ export function TransactionLifecycleDisplay({
   voteType,
   reason,
   error,
+  errorDetail = null,
+  showErrorDetail = false,
   isTerminal,
 }: TransactionLifecycleDisplayProps) {
   if (stage === "idle") return null;
@@ -240,6 +244,14 @@ export function TransactionLifecycleDisplay({
           {error}
         </p>
       )}
+      {showErrorDetail && errorDetail ? (
+        <details className="mt-2 text-xs text-slate-400">
+          <summary className="cursor-pointer">Technical detail</summary>
+          <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono [overflow-wrap:anywhere]">
+            {errorDetail}
+          </pre>
+        </details>
+      ) : null}
 
       <LiveStatus tone={isFailure ? "error" : "routine"} className="sr-only">
         {lifecycleAnnouncement(stage, error, action)}
