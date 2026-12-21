@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
 import { CommunityInviteLinkBuilder } from "@/components/community/CommunityInviteLinkBuilder";
+import { DiscordWebhookSettings } from "@/components/community/DiscordWebhookSettings";
 import { useWallet } from "@/context/WalletProvider";
 import { useCommunityRegistry } from "@/lib/community/CommunityRegistryProvider";
 import { previewCommunityMetadata, publishCommunityMetadata } from "@/lib/community/publishMetadata";
@@ -162,6 +163,9 @@ export default function CommunitySettingsPage() {
       <div className="mt-6">
         <CommunityInviteLinkBuilder communityId={community.record.id} />
       </div>
+      {address ? (
+        <DiscordWebhookSettings communityId={community.record.id} ownerAddress={address} />
+      ) : null}
     </div>
   );
 }
