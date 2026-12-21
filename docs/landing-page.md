@@ -95,3 +95,10 @@ When building or updating the landing page:
 3. Keep copy focused on the product: NFT membership, transparent proposals, and Governor voting. Do not foreground deployment environments on the marketing page.
 4. Preserve information density and the governance preview panel in the hero (widget-style, clickable rows)
 5. Do not use em dashes in user-facing landing copy
+
+### Reduced motion smoke check
+Emulate prefers-reduced-motion: reduce before loading and again mid-scroll.
+Check reveal content is immediately visible, the progress bar does not move,
+and loading placeholders stay visible without shimmer or pulse. Check that
+loading text and progress semantics remain available. Reload with no preference
+and verify reveal and skeleton animations still run.
