@@ -20,6 +20,9 @@ vi.mock("@/components/CommunitySwitcher", () => ({
     </button>
   ),
 }));
+vi.mock("@/components/CommandPalette", () => ({
+  CommandPalette: () => <button type="button">Search</button>,
+}));
 
 const mockedUseWallet = vi.mocked(useWallet);
 
