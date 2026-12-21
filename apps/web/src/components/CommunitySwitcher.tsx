@@ -1,5 +1,6 @@
 "use client";
 
+import { trapModalFocus } from "@/lib/modal-focus";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -28,20 +29,12 @@ export function CommunitySwitcher({
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open || !factoryAvailable) return;
-    searchRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    if (open && factoryAvailable && dialog.current) {
+      return trapModalFocus(dialog.current, triggerRef.current, () => setOpen(false));
+    }
   }, [factoryAvailable, open]);
 
   useEffect(() => {
@@ -146,7 +139,7 @@ export function CommunitySwitcher({
       </button>
       {open && (
         <div
-          role="dialog"
+          ref={dialog} tabIndex={-1} aria-modal="true" role="dialog"
           aria-label="Choose a community"
           className="absolute left-0 top-full z-[70] mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-2xl"
         >
@@ -154,7 +147,6 @@ export function CommunitySwitcher({
             Search communities
           </label>
           <input
-            ref={searchRef}
             id="community-switcher-search"
             type="search"
             value={query}
