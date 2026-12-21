@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProposalState } from "@/lib/bindings/community-governor/src";
 
@@ -686,4 +686,106 @@ describe("ProposalDetailPage", () => {
     expect(screen.queryByRole("region", { name: "Vote receipt" })).not.toBeInTheDocument();
   });
 
+});
+
+describe("ProposalDetailPage live totals", () => {
+  const INTERVAL = 15_000;
+  const totalsOf = (forVotes: number) => ({
+    totals: {
+      for: BigInt(forVotes),
+      against: BigInt(0),
+      abstain: BigInt(0),
+      total: BigInt(forVotes),
+    },
+    incomplete: false,
+  });
+  const setHidden = (hidden: boolean) => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const forValue = () =>
+    screen.getByText("For", { selector: "dt" }).nextElementSibling?.textContent;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    mocks.useParams.mockReturnValue({ id: VALID_ID });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function renderLoaded() {
+    render(<ProposalDetailPage />);
+    await advance(0);
+    expect(screen.getByText("Active")).toBeInTheDocument();
+  }
+
+  it("refreshes totals after a confirmed vote and shows when they were updated", async () => {
+    mockConnectedWallet();
+    mocks.fetchVoteTotals
+      .mockResolvedValueOnce(totalsOf(1))
+      .mockResolvedValue(totalsOf(5));
+    await renderLoaded();
+    expect(forValue()).toBe("1");
+    expect(screen.getByText(/Last updated/)).toBeInTheDocument();
+    expect(document.querySelector("time")).toHaveAttribute("datetime");
+
+    fireEvent.click(screen.getByRole("button", { name: "For" }));
+    await advance(0);
+    await advance(0);
+
+    expect(screen.getByText("Vote confirmed!")).toBeInTheDocument();
+    expect(forValue()).toBe("5");
+    expect(mocks.fetchVoteTotals).toHaveBeenCalledTimes(2);
+  });
+
+  it("polls while visible and pauses while the tab is hidden", async () => {
+    mocks.fetchVoteTotals
+      .mockResolvedValueOnce(totalsOf(1))
+      .mockResolvedValueOnce(totalsOf(2))
+      .mockResolvedValue(totalsOf(3));
+    await renderLoaded();
+
+    await advance(INTERVAL);
+    expect(mocks.fetchVoteTotals).toHaveBeenCalledTimes(2);
+    expect(forValue()).toBe("2");
+
+    act(() => setHidden(true));
+    await advance(INTERVAL * 10);
+    expect(mocks.fetchVoteTotals).toHaveBeenCalledTimes(2);
+
+    await act(async () => setHidden(false));
+    expect(mocks.fetchVoteTotals).toHaveBeenCalledTimes(3);
+    expect(forValue()).toBe("3");
+  });
+
+  it("does not poll proposals that are not Active", async () => {
+    mockReadOnly({
+      proposal_state: vi.fn().mockResolvedValue({ result: ProposalState.Succeeded }),
+    });
+    render(<ProposalDetailPage />);
+    await advance(0);
+    expect(screen.getByText("Succeeded")).toBeInTheDocument();
+    await advance(INTERVAL * 5);
+    expect(mocks.fetchVoteTotals).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the last good totals and offers a retry when a refresh fails", async () => {
+    mocks.fetchVoteTotals
+      .mockResolvedValueOnce(totalsOf(4))
+      .mockRejectedValueOnce(new Error("rpc down"))
+      .mockResolvedValue(totalsOf(6));
+    await renderLoaded();
+
+    await advance(INTERVAL);
+    expect(forValue()).toBe("4");
+    expect(screen.getByText(/Could not refresh vote totals/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await advance(0);
+    expect(forValue()).toBe("6");
+    expect(screen.queryByText(/Could not refresh vote totals/)).not.toBeInTheDocument();
+  });
 });

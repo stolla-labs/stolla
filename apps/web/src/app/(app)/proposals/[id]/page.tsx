@@ -24,6 +24,7 @@ import { useTransactionLifecycle } from "@/hooks/useTransactionLifecycle";
 import { TransactionLifecycleDisplay } from "@/components/TransactionLifecycleDisplay";
 import { truncateMiddle } from "@/lib/truncate";
 import { LiveStatus } from "@/components/ui/LiveStatus";
+import { useVisiblePolling } from "@/hooks/useVisiblePolling";
 import type { CommunityView } from "@/lib/community/types";
 
 function shortenAddress(addr: string): string {
@@ -209,6 +210,60 @@ export default function ProposalDetailPage({
     };
   }, [address, governorContractId, proposalIdHex, signTransaction]);
 
+  /* Lightweight refresh for live updates. It throws on any failure so the
+     last good totals and quorum stay on screen. */
+  const refreshLive = useCallback(async () => {
+    const proposalId = parseProposalId(proposalIdHex);
+    if (!proposalId || !governorContractId) {
+      throw new Error("Proposal unavailable");
+    }
+    const readOnlyClient = createReadOnlyGovernorClient(governorContractId);
+    const voteClient = address
+      ? createGovernorClient({
+          publicKey: address,
+          signTransaction,
+          contractId: governorContractId,
+        })
+      : null;
+    const [stateTx, votedTx, voteResult] = await Promise.all([
+      readOnlyClient.proposal_state({ proposal_id: proposalId }),
+      voteClient && address
+        ? voteClient.has_voted({ proposal_id: proposalId, account: address })
+        : Promise.resolve(null),
+      fetchVoteTotals(proposalIdHex, governorContractId),
+    ]);
+    if (voteResult.error) throw new Error(voteResult.error);
+    let nextQuorum: bigint | null | undefined;
+    if (snapshotLedger !== null) {
+      const qTx = await readOnlyClient.quorum({ ledger: snapshotLedger });
+      nextQuorum = qTx.result ?? null;
+    }
+    setTotals(voteResult.totals);
+    setTotalsIncomplete(voteResult.incomplete);
+    setTotalsError(null);
+    if (nextQuorum !== undefined) setQuorum(nextQuorum);
+    const state = PROPOSAL_STATE_LABELS[stateTx.result ?? ProposalState.Pending];
+    setResult((prev) =>
+      prev && prev.id === proposalIdHex
+        ? {
+            ...prev,
+            state,
+            hasVoted: votedTx ? Boolean(votedTx.result) : prev.hasVoted,
+          }
+        : prev,
+    );
+  }, [address, governorContractId, proposalIdHex, signTransaction, snapshotLedger]);
+
+  const {
+    lastUpdatedAt,
+    failed: refreshFailed,
+    refreshNow,
+    markUpdated,
+  } = useVisiblePolling({
+    enabled: result?.id === proposalIdHex && result.state === "Active",
+    poll: refreshLive,
+  });
+
   useEffect(() => {
     if (!isValidId) return;
     let active = true;
@@ -220,6 +275,7 @@ export default function ProposalDetailPage({
         if (!active) return;
         setLoadErrorId(null);
         setResult(data);
+        markUpdated();
       })
       .catch(() => {
         if (active) setLoadErrorId(proposalIdHex);
@@ -228,7 +284,7 @@ export default function ProposalDetailPage({
     return () => {
       active = false;
     };
-  }, [isValidId, loadProposal, proposalIdHex]);
+  }, [isValidId, loadProposal, markUpdated, proposalIdHex]);
 
   const loadVotingPower = useCallback(async () => {
     if (!address || !nftContractId) {
@@ -325,15 +381,15 @@ export default function ProposalDetailPage({
     isInFlight: isVoteInFlight,
   } = useTransactionLifecycle({
       onConfirmed: async () => {
-        // Refresh has_voted, proposal state, and available vote data after confirmation
-        try {
-          const data = await loadProposal();
-          setLoadErrorId(null);
-          setResult(data);
-          await loadVotingPower();
-        } catch {
-          setStatus("Your vote was confirmed, but proposal data could not be refreshed. Reload to try again.");
+        // Refresh totals, quorum, state and has_voted as soon as the vote is
+        // confirmed. A failure keeps the last good totals and shows a retry
+        // notice in the Votes section.
+        if (!(await refreshNow())) {
+          setStatus(
+            "Your vote was confirmed, but proposal data could not be refreshed. Use Retry in the Votes section.",
+          );
         }
+        await loadVotingPower();
       },
     });
 
@@ -692,6 +748,34 @@ export default function ProposalDetailPage({
 
       <section className="mt-6 rounded-xl border border-slate-800 bg-[#151b2b] p-5">
         <h2 className="font-semibold text-slate-100">Votes</h2>
+        {lastUpdatedAt && (
+          <p className="mt-1 text-xs text-slate-500">
+            Last updated{" "}
+            <time dateTime={lastUpdatedAt.toISOString()}>
+              {lastUpdatedAt.toLocaleTimeString()}
+            </time>
+            {proposal.state === "Active"
+              ? ". Updates automatically while this tab is open."
+              : ""}
+          </p>
+        )}
+        <div className={refreshFailed ? "mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-800/70 bg-[#0b0f19] p-2 text-sm text-amber-300" : undefined}>
+          <LiveStatus className={refreshFailed ? "flex-1" : undefined}>
+            {refreshFailed
+              ? "Could not refresh vote totals. Showing the last known totals."
+              : ""}
+          </LiveStatus>
+          {refreshFailed && (
+            <AppButton
+              type="button"
+              tone="secondary"
+              size="sm"
+              onClick={() => void refreshNow()}
+            >
+              Retry
+            </AppButton>
+          )}
+        </div>
         {totals ? (
           <div className="mt-3 space-y-3">
             <div className="flex h-6 w-full overflow-hidden rounded-lg bg-slate-800">
