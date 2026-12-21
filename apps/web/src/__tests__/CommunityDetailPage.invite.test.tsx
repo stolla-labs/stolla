@@ -23,7 +23,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useParams: mocks.useParams }));
-vi.mock("@/context/WalletProvider", () => ({ useWallet: () => mocks.wallet }));
+vi.mock("@/context/WalletProvider", () => ({
+  useWallet: () => mocks.wallet,
+  useOptionalWallet: () => mocks.wallet,
+}));
 vi.mock("@/components/community/CommunityMemberRoster", () => ({
   CommunityMemberRoster: () => <div data-testid="community-member-roster" />,
 }));
@@ -38,6 +41,9 @@ vi.mock("@/components/community/CommunityOwnershipSettings", () => ({
     mocks.ownershipSettingsProps(props);
     return <div data-testid="community-ownership-settings" />;
   },
+}));
+vi.mock("@/components/community/OwnerOnboardingChecklist", () => ({
+  OwnerOnboardingChecklist: () => null,
 }));
 
 import CommunityDetailPage from "@/app/(app)/communities/[id]/page";

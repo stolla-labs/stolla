@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CommunityAvatar } from "@/components/CommunityAvatar";
 import { CommunityInviteBanner } from "@/components/community/CommunityInviteBanner";
 import { CommunityInviteLinkBuilder } from "@/components/community/CommunityInviteLinkBuilder";
+import { OwnerOnboardingChecklist } from "@/components/community/OwnerOnboardingChecklist";
 import { CommunityOwnershipSettings } from "@/components/community/CommunityOwnershipSettings";
 import { PriceOracleDebugPanel } from "@/components/community/PriceOracleDebugPanel";
 import { AppButton } from "@/components/ui/AppButton";
@@ -27,6 +28,8 @@ import { GuardianControls } from "@/components/community/GuardianControls";
 import { readMetadataOverlay } from "@/lib/community/settings";
 import { useCommunityWatchlist } from "@/hooks/useCommunityWatchlist";
 import { hasInviteIntent } from "@/lib/community/invite";
+import { markOwnerOnboardingShareCompleted } from "@/lib/community/ownerOnboarding";
+import { useOptionalWallet } from "@/context/WalletProvider";
 
 function ContractAddress({
   label,
@@ -87,6 +90,7 @@ export default function CommunityDetailPage() {
   const params = useParams<{ id: string }>();
   const communityId = params.id;
   const registry = useCommunityRegistry();
+  const wallet = useOptionalWallet();
   const [result, setResult] = useState<CommunityDetailResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -268,6 +272,13 @@ export default function CommunityDetailPage() {
           <CommunityInviteBanner communityName={name} />
         </div>
       )}
+
+      <OwnerOnboardingChecklist
+        communityId={record.id}
+        communityOwner={record.communityOwner}
+        nftContract={record.nftContract}
+        governorContract={record.governorContract}
+      />
 
       <header className="mt-5 flex min-w-0 items-start gap-4">
         <CommunityAvatar
@@ -458,8 +469,15 @@ export default function CommunityDetailPage() {
         </p>
       </section>
 
-      <div className="mt-6">
-        <CommunityInviteLinkBuilder communityId={record.id} />
+      <div className="mt-6" id="share-invite-link">
+        <CommunityInviteLinkBuilder
+          communityId={record.id}
+          onCopied={() => {
+            if (wallet?.address) {
+              markOwnerOnboardingShareCompleted(record.id, wallet.address);
+            }
+          }}
+        />
       </div>
 
       <CommunityMemberRoster nftContractId={record.nftContract} />

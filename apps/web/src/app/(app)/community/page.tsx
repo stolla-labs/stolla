@@ -203,7 +203,21 @@ export default function CommunityPage() {
       window.clearTimeout(timeout);
       active = false;
     };
-  }, [registry, resetDelegationLifecycle, resetMintLifecycle]);
+  }, [
+    registry,
+    resetDelegationLifecycle,
+    resetMintLifecycle,
+  ]);
+
+  useEffect(() => {
+    if (initialLoading) return;
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(hash)?.scrollIntoView();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [address, initialLoading, mintOwner]);
 
   const refresh = useCallback(async () => {
     if (!contractsConfigured) return false;
@@ -508,7 +522,10 @@ export default function CommunityPage() {
               />
             </section>
           ) : (
-            <section className="rounded-xl border border-slate-800 bg-[#151b2b] p-5">
+            <section
+              id="verify-delegation"
+              className="rounded-xl border border-slate-800 bg-[#151b2b] p-5"
+            >
               {/* Same single status region, now announcing a background refresh. */}
               {refreshing && (
                 <LiveStatus className="text-sm text-slate-400">
@@ -600,7 +617,7 @@ export default function CommunityPage() {
             </section>
           )}
 
-          {address && mintOwner === address ? <section className="min-w-0 rounded-xl border border-slate-800 bg-[#151b2b] p-4 sm:p-5">
+          {address && mintOwner === address ? <section id="mint-members" className="min-w-0 rounded-xl border border-slate-800 bg-[#151b2b] p-4 sm:p-5">
             <h2 className="font-semibold text-slate-100">Mint NFT (owner only)</h2>
             <PreSubmitSummary simulation={null} onConfirm={() => void handleMint()} />
             <div className="mt-4 min-w-0 space-y-4">

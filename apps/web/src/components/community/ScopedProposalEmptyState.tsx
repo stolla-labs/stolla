@@ -44,6 +44,11 @@ export function ScopedProposalEmptyState({
   const simulationKey = JSON.stringify([address, community.record.governorContract, draft]);
   const proposalSimulation = useProposalSimulation(simulationKey);
 
+  useEffect(() => {
+    if (window.location.hash !== "#create-proposal") return;
+    document.getElementById("create-proposal")?.scrollIntoView();
+  }, []);
+
   const checkReadiness = useCallback(async (walletAddress: string) => {
     setReadiness({ address: walletAddress, status: "loading" });
     try {
@@ -125,7 +130,7 @@ export function ScopedProposalEmptyState({
   return (
     <EmptyState
       className="mt-3"
-      title="No proposals yet"
+      title={<span id="create-proposal">No proposals yet</span>}
       action={
         !address ? (
           <AppButton tone="primary" onClick={() => void connect()} disabled={isConnecting}>
