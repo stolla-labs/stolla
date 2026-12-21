@@ -189,7 +189,37 @@ function classify(error: unknown): TransactionErrorCategory {
 /**
  * Map an unknown transaction failure into a safe, actionable user message.
  */
-export function mapTransactionError(error: unknown): MappedTransactionError {
+export function mapTransactionError(
+  error: unknown,
+  context?: "governor_propose",
+): MappedTransactionError {
+  // Governor binding error codes are 5001–5004 and 5021. Match a complete
+  // code token so unrelated error numbers are never mistaken for a proposal error.
+  const text = lowerText(error);
+  const proposalErrors: Record<string, string> = {
+    "5001": "A proposal with these actions and description already exists. Change the draft before retrying.",
+    "5002": "You need more delegated voting power to create this proposal.",
+    "5003": "Add at least one proposal action before continuing.",
+    "5004": "Proposal targets, functions, and arguments must have matching lengths.",
+    "5021": "The proposal description is too long. Shorten the draft and retry.",
+  };
+  const code = text.match(/(?:#|\berror\s*[:(]?\s*)(5001|5002|5003|5004|5021)\b/)?.[1];
+  const named = Object.entries({
+    proposalalreadyexists: "5001",
+    insufficientproposervotes: "5002",
+    emptyproposal: "5003",
+    invalidproposallength: "5004",
+    descriptiontoolong: "5021",
+  }).find(([name]) => text.includes(name))?.[1];
+  const proposalMessage = context === "governor_propose" ? proposalErrors[code ?? named ?? ""] : undefined;
+  if (proposalMessage) {
+    return {
+      category: "contract_error",
+      message: proposalMessage,
+      retryable: false,
+      diagnostic: asDiagnostic(error),
+    };
+  }
   const category = classify(error);
   const copy = USER_MESSAGES[category];
   return {

@@ -105,4 +105,16 @@ describe("mapTransactionError", () => {
     expect(JSON.stringify(mapped)).not.toContain("do-not-leak");
     expect(JSON.stringify(mapped)).not.toContain("AAAA");
   });
+
+  it.each([
+    [5001, "already exists"],
+    [5002, "delegated voting power"],
+    [5003, "at least one proposal action"],
+    [5004, "matching lengths"],
+    [5021, "too long"],
+  ])("explains Governor propose error #%i", (code, message) => {
+    const mapped = mapTransactionError(new Error(`HostError: Error(Contract, #${code})`), "governor_propose");
+    expect(mapped.category).toBe("contract_error");
+    expect(mapped.message).toContain(message);
+  });
 });
