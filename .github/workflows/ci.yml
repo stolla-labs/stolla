@@ -51,6 +51,8 @@ jobs:
         run: node --test scripts/check-production-health.test.mjs
       - name: Test factory WASM rotation script
         run: node --test scripts/rotate-factory-wasm.test.mjs
+      - name: Test privileged action alert worker
+        run: node --test scripts/privileged-action-alerts.test.mjs
       - name: Build frontend
         run: npm run build --workspace=web
         env:

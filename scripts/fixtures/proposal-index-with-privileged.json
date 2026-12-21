@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "configuredStartLedger": 1000,
+  "indexedFromLedger": 1000,
+  "indexedThroughLedger": 1200,
+  "historyGap": false,
+  "gapNote": "Fixture snapshot for privileged-action alert tests. Includes one Timelock queue nested under a #344 proposal record.",
+  "records": [
+    {
+      "governorContractId": "CGOVERNORAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "proposalId": "2222222222222222222222222222222222222222222222222222222222222222",
+      "events": [
+        {
+          "name": "proposal_created",
+          "contractId": "CGOVERNORAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "ledger": 1100,
+          "txHash": "ignored",
+          "sourceEventId": "governor-created"
+        },
+        {
+          "name": "action_queued",
+          "contractId": "CTIMELOCKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "ledger": 1200,
+          "txHash": "aa11queued",
+          "sourceEventId": "index-queued-1200",
+          "actionId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "governor": "CGOVERNORAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "queuedLedger": 1200,
+          "earliestLedger": 35760,
+          "expiryLedger": 156720,
+          "batchHash": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ]
+    }
+  ]
+}
