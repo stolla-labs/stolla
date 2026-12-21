@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ProposalSummaryCard } from "@/components/ProposalSummaryCard";
 import type { ProposalSummary } from "@/lib/proposal-events";
+import { serializeProposalMetadata } from "@/lib/proposal-metadata";
+import {
+  VERSIONED_PROPOSAL_DESCRIPTION,
+  VERSIONED_PROPOSAL_DRAFT,
+} from "@/lib/proposal-metadata/fixtures";
 
 const FULL_ID = "ab".repeat(32);
 
@@ -230,5 +235,49 @@ describe("ProposalSummaryCard", () => {
 
     expect(screen.queryByTestId("superseded-chip")).toBeNull();
     expect(screen.getByRole("link").getAttribute("aria-label")).not.toContain("superseded");
+  });
+
+  it("renders Join discussion outside the detail link when a URL is present", () => {
+    render(
+      <ProposalSummaryCard
+        summary={baseSummary({ description: VERSIONED_PROPOSAL_DESCRIPTION })}
+        showDescription
+        stateStatus="ready"
+        stateLabel="Active"
+      />,
+    );
+
+    const detail = screen.getByRole("link", {
+      name: new RegExp(`View proposal ${FULL_ID}, state Active`),
+    });
+    const join = screen.getByRole("link", { name: /Join discussion/ });
+    expect(join).toHaveAttribute("href", VERSIONED_PROPOSAL_DRAFT.discussionUrl);
+    expect(join).toHaveAttribute("rel", "noopener noreferrer");
+    expect(join).toHaveAttribute("target", "_blank");
+    expect(detail.contains(join)).toBe(false);
+    expect(screen.getByText(VERSIONED_PROPOSAL_DRAFT.title)).toBeInTheDocument();
+  });
+
+  it("still renders versioned proposals that omit a discussion URL", () => {
+    const description = serializeProposalMetadata({
+      ...VERSIONED_PROPOSAL_DRAFT,
+      discussionUrl: null,
+    });
+    render(
+      <ProposalSummaryCard
+        summary={baseSummary({ description })}
+        showDescription
+        stateStatus="ready"
+        stateLabel="Active"
+      />,
+    );
+
+    expect(screen.getByText(VERSIONED_PROPOSAL_DRAFT.title)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Join discussion/ })).toBeNull();
+    expect(
+      screen.getByRole("link", {
+        name: new RegExp(`View proposal ${FULL_ID}, state Active`),
+      }),
+    ).toBeInTheDocument();
   });
 });

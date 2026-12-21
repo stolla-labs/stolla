@@ -9,6 +9,7 @@ import type {
 } from "./types";
 import {
   hasProposalMetadataErrors,
+  isSafeDiscussionUrl,
   normalizeProposalMetadataDraft,
   supersedesOf,
   validateProposalMetadataDraft,
@@ -100,4 +101,20 @@ export function proposalTitle(raw: string): string | null {
 export function proposalSummary(raw: string): string {
   const parsed = parseProposalDescription(raw);
   return parsed.kind === "versioned" ? parsed.metadata.summary : raw.trim();
+}
+
+/**
+ * HTTPS discussion URL from a versioned envelope, or null when absent,
+ * unsafe, or the description is legacy/malformed.
+ */
+export function proposalDiscussionUrl(
+  raw: string | null | undefined,
+): string | null {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) return null;
+  const parsed = parseProposalDescription(trimmed);
+  if (parsed.kind !== "versioned") return null;
+  const url = parsed.metadata.discussionUrl;
+  if (!url || !isSafeDiscussionUrl(url)) return null;
+  return url;
 }

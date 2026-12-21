@@ -37,5 +37,7 @@ as HTML.
 - Writers serialize only this canonical v1 format.
 - Readers accept a valid v1 envelope or return the original string unchanged.
 - Existing Governor methods, event payloads, and proposal IDs are unchanged.
-- List cards use the structured title and summary; detail views add body and
-  discussion link. Legacy descriptions remain readable on every surface.
+- List cards use the structured title and summary and show Join discussion when
+  a URL is present; detail views add body, the same Join discussion link, and
+  empty-state copy when no URL is attached. Legacy descriptions remain readable
+  on every surface.

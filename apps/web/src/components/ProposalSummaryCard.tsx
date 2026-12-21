@@ -3,9 +3,10 @@
 import Link from "next/link";
 import type { ProposalSummary } from "@/lib/proposal-events";
 import { truncateMiddle } from "@/lib/truncate";
-import { parseProposalDescription } from "@/lib/proposal-metadata";
+import { parseProposalDescription, proposalDiscussionUrl } from "@/lib/proposal-metadata";
 import { LEDGER_TIME_ASSUMPTION_NOTE } from "@/lib/community/governanceDisplay";
 import { formatProposalDeadlineEstimate } from "@/lib/proposalDeadline";
+import { ProposalDiscussionLink } from "@/components/proposal/ProposalDiscussionLink";
 
 export type ProposalSummaryCardStateStatus =
   | "loading"
@@ -133,84 +134,93 @@ export function ProposalSummaryCard({
     currentLedger,
     summary.voteSnapshot,
   );
+  const discussionUrl = proposalDiscussionUrl(summary.description);
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#151b2b] px-4 py-3 text-sm text-slate-200 hover:bg-slate-800/80">
-      <Link
-        href={href ?? `/proposals/${proposalId}`}
-        className="flex min-w-0 flex-1 flex-col gap-0.5 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
-        aria-label={`View proposal ${proposalId}, state ${stateText}${
-          supersededBy ? ", superseded" : ""
-        }`}
-      >
-        <span className="flex min-w-0 items-center gap-3">
-          <span className="truncate font-mono" title={proposalId}>
-            {truncateMiddle(proposalId)}
-          </span>
-          <span
-            className={
-              stateStatus === "unavailable"
-                ? "shrink-0 text-amber-300"
-                : "shrink-0 text-shell-muted"
-            }
-          >
-            {stateText}
-          </span>
-          {supersededBy && (
-            <span
-              className="shrink-0 rounded border border-amber-700/70 px-1.5 py-0.5 text-xs text-amber-200"
-              title={`Replaced by proposal ${supersededBy}`}
-              data-testid="superseded-chip"
-            >
-              Superseded
+    <div className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-[#151b2b] px-4 py-3 text-sm text-slate-200 hover:bg-slate-800/80">
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          href={href ?? `/proposals/${proposalId}`}
+          className="flex min-w-0 flex-1 flex-col gap-0.5 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+          aria-label={`View proposal ${proposalId}, state ${stateText}${
+            supersededBy ? ", superseded" : ""
+          }`}
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="truncate font-mono" title={proposalId}>
+              {truncateMiddle(proposalId)}
             </span>
-          )}
-        </span>
-        {showDescription && (
-          <DescriptionText description={summary.description} />
-        )}
-        {"proposer" in summary && (
-          <OptionalMeta label="Proposer" value={summary.proposer} />
-        )}
-        {"voteEnd" in summary && (
-          <p className="mt-1 min-w-0 text-xs text-shell-muted">
-            <span>Voting end ledger: </span>
-            <span className="font-mono">{summary.voteEnd ?? "Unavailable"}</span>
-            {deadlineEstimate && (
-              <>
-                {" "}
-                <span title={LEDGER_TIME_ASSUMPTION_NOTE}>
-                  ({deadlineEstimate}; assumes ~5s/ledger)
-                </span>
-              </>
+            <span
+              className={
+                stateStatus === "unavailable"
+                  ? "shrink-0 text-amber-300"
+                  : "shrink-0 text-shell-muted"
+              }
+            >
+              {stateText}
+            </span>
+            {supersededBy && (
+              <span
+                className="shrink-0 rounded border border-amber-700/70 px-1.5 py-0.5 text-xs text-amber-200"
+                title={`Replaced by proposal ${supersededBy}`}
+                data-testid="superseded-chip"
+              >
+                Superseded
+              </span>
             )}
-          </p>
-        )}
-      </Link>
-      <div className="flex shrink-0 items-center gap-1">
-        {stateStatus === "unavailable" && onRetryState && (
-          <button
-            type="button"
-            onClick={onRetryState}
-            disabled={isRetryingState}
-            className="shell-disabled-action rounded border border-amber-600 px-2 py-1 text-xs font-medium text-amber-200 transition hover:bg-amber-900/50"
-            aria-label={`Retry loading state for proposal ${proposalId}`}
-          >
-            {isRetryingState ? "Retrying…" : "Retry state"}
-          </button>
-        )}
-        {onCopyId && (
-          <button
-            type="button"
-            onClick={onCopyId}
-            className="rounded px-2 py-1 text-xs text-slate-400 transition hover:bg-slate-700 hover:text-slate-200"
-            title="Copy proposal ID"
-            aria-label={`Copy proposal ID ${proposalId}`}
-          >
-            Copy
-          </button>
-        )}
+          </span>
+          {showDescription && (
+            <DescriptionText description={summary.description} />
+          )}
+          {"proposer" in summary && (
+            <OptionalMeta label="Proposer" value={summary.proposer} />
+          )}
+          {"voteEnd" in summary && (
+            <p className="mt-1 min-w-0 text-xs text-shell-muted">
+              <span>Voting end ledger: </span>
+              <span className="font-mono">{summary.voteEnd ?? "Unavailable"}</span>
+              {deadlineEstimate && (
+                <>
+                  {" "}
+                  <span title={LEDGER_TIME_ASSUMPTION_NOTE}>
+                    ({deadlineEstimate}; assumes ~5s/ledger)
+                  </span>
+                </>
+              )}
+            </p>
+          )}
+        </Link>
+        <div className="flex shrink-0 items-center gap-1">
+          {stateStatus === "unavailable" && onRetryState && (
+            <button
+              type="button"
+              onClick={onRetryState}
+              disabled={isRetryingState}
+              className="shell-disabled-action rounded border border-amber-600 px-2 py-1 text-xs font-medium text-amber-200 transition hover:bg-amber-900/50"
+              aria-label={`Retry loading state for proposal ${proposalId}`}
+            >
+              {isRetryingState ? "Retrying…" : "Retry state"}
+            </button>
+          )}
+          {onCopyId && (
+            <button
+              type="button"
+              onClick={onCopyId}
+              className="rounded px-2 py-1 text-xs text-slate-400 transition hover:bg-slate-700 hover:text-slate-200"
+              title="Copy proposal ID"
+              aria-label={`Copy proposal ID ${proposalId}`}
+            >
+              Copy
+            </button>
+          )}
+        </div>
       </div>
+      {discussionUrl && (
+        <ProposalDiscussionLink
+          href={discussionUrl}
+          className="inline-flex min-h-10 w-fit items-center text-xs font-medium text-indigo-300 hover:text-indigo-200"
+        />
+      )}
     </div>
   );
 }

@@ -23,4 +23,16 @@ describe("proposal metadata URL policy", () => {
   it("accepts absolute HTTPS links", () => {
     expect(isSafeDiscussionUrl("https://forum.example.org/t/1?view=all#vote")).toBe(true);
   });
+
+  it("rejects discussion URLs longer than the metadata limit", () => {
+    const url = `https://forum.example.org/${"a".repeat(2_048)}`;
+    expect(
+      validateProposalMetadataDraft({
+        title: "Title",
+        summary: "Summary",
+        body: "Body",
+        discussionUrl: url,
+      }).discussionUrl,
+    ).toMatch(/characters or fewer/);
+  });
 });
