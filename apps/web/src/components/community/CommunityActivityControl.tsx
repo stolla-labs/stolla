@@ -7,6 +7,7 @@ import type { CommunityActivity } from "@/lib/community/communityActivity";
 import type { Community } from "@/lib/community/types";
 import { createCommunityFactoryClient } from "@/lib/contracts";
 import { useWallet } from "@/context/WalletProvider";
+import { mapTransactionError } from "@/lib/transactionErrors";
 
 /**
  * Community owner control. The factory owner can call the same contract
@@ -40,7 +41,7 @@ export function CommunityActivityControl({ community }: { community: Community }
           : "Activity updated. Refresh the page to see the new status.",
       );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "The activity update failed.");
+      setMessage(mapTransactionError(error).message);
     } finally {
       setPending(false);
     }

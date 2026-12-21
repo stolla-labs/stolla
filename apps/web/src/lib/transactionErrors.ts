@@ -1,6 +1,12 @@
 /**
- * Typed frontend taxonomy for transaction failures.
+ * Central catalog for transaction, simulation, send, and pin failures.
+ *
+ * Look up copy by `code` (`title` / `body` / `cta`). Call sites should render
+ * `message` (the body) and never the raw SDK/RPC string. Unknown failures keep
+ * a truncated diagnostic for a collapsible detail control.
  */
+import { IpfsPinError } from "@/lib/ipfs/pin";
+
 export const TRANSACTION_ERROR_CATEGORIES = [
   "wallet_rejected",
   "wallet_unavailable",
@@ -9,70 +15,121 @@ export const TRANSACTION_ERROR_CATEGORIES = [
   "send_failed",
   "confirmation_timeout",
   "still_pending",
+  "already_voted",
   "contract_error",
+  "pin_config",
+  "pin_validation",
+  "pin_failed",
   "unknown",
 ] as const;
 
 export type TransactionErrorCategory =
   (typeof TRANSACTION_ERROR_CATEGORIES)[number];
 
-export type MappedTransactionError = {
-  category: TransactionErrorCategory;
-  /** Concise user-facing message. */
-  message: string;
-  /** Whether the user should retry the same action. */
+export type TransactionErrorCatalogEntry = {
+  title: string;
+  body: string;
+  cta: string;
   retryable: boolean;
-  /** Technical detail for diagnostics (never render directly). */
-  diagnostic: string | null;
 };
 
-const USER_MESSAGES: Record<
+export type MappedTransactionError = {
+  category: TransactionErrorCategory;
+  /** Catalog key; same value as `category`. */
+  code: TransactionErrorCategory;
+  title: string;
+  /** User-facing explanation. Never the raw SDK/RPC string. */
+  body: string;
+  cta: string;
+  /** Alias of `body` for existing lifecycle call sites. */
+  message: string;
+  retryable: boolean;
+  /** Technical detail for diagnostics. Render only inside a collapsible control. */
+  diagnostic: string | null;
+  /** Unknown failures expose the diagnostic behind a disclosure. */
+  showDetail: boolean;
+};
+
+export const TRANSACTION_ERROR_CATALOG: Record<
   TransactionErrorCategory,
-  { message: string; retryable: boolean }
+  TransactionErrorCatalogEntry
 > = {
   wallet_rejected: {
-    message:
-      "You rejected the wallet request. Approve the next prompt to continue.",
+    title: "Wallet request declined",
+    body: "You rejected the wallet request. Approve the next prompt to continue.",
+    cta: "Approve the wallet prompt and try again.",
     retryable: true,
   },
   wallet_unavailable: {
-    message:
-      "No wallet is available. Connect or unlock your Stellar wallet, then try again.",
+    title: "Wallet unavailable",
+    body: "No wallet is available. Connect or unlock your Stellar wallet, then try again.",
+    cta: "Connect or unlock your wallet.",
     retryable: true,
   },
   simulation_failed: {
-    message:
-      "The transaction could not be simulated. Check your inputs and account state, then retry.",
+    title: "Simulation failed",
+    body: "The transaction could not be simulated. Check your inputs and account state, then retry.",
+    cta: "Review the form and retry simulation.",
     retryable: true,
   },
   rpc_unavailable: {
-    message:
-      "The Stellar network is temporarily unreachable. Wait a moment and try again.",
+    title: "Network unreachable",
+    body: "The Stellar network is temporarily unreachable. Wait a moment and try again.",
+    cta: "Wait a moment and retry.",
     retryable: true,
   },
   send_failed: {
-    message:
-      "The transaction could not be submitted. Check your connection and retry.",
+    title: "Submission failed",
+    body: "The transaction could not be submitted. Check your connection and retry.",
+    cta: "Check your connection and retry.",
     retryable: true,
   },
   confirmation_timeout: {
-    message:
-      "Confirmation timed out. The transaction may still be pending—check an explorer before retrying.",
+    title: "Confirmation timed out",
+    body: "Confirmation timed out. The transaction may still be pending—check an explorer before retrying.",
+    cta: "Check an explorer before submitting again.",
     retryable: false,
   },
   still_pending: {
-    message:
-      "The transaction is still pending on the network. Check your wallet or explorer before submitting again.",
+    title: "Still pending",
+    body: "The transaction is still pending on the network. Check your wallet or explorer before submitting again.",
+    cta: "Wait for confirmation or check an explorer.",
+    retryable: false,
+  },
+  already_voted: {
+    title: "Already voted",
+    body: "You have already voted on this proposal.",
+    cta: "Review the recorded vote instead of submitting again.",
     retryable: false,
   },
   contract_error: {
-    message:
-      "The contract rejected this operation. Review the requirements and try a different action.",
+    title: "Contract rejected the operation",
+    body: "The contract rejected this operation. Review the requirements and try a different action.",
+    cta: "Review the requirements before trying a different action.",
     retryable: false,
   },
+  pin_config: {
+    title: "Pinning is not configured",
+    body: "IPFS pinning is not configured on this server. Set PINATA_JWT before creating communities or minting. Retrying will not help until the server is configured.",
+    cta: "Ask an operator to set PINATA_JWT, then retry.",
+    retryable: false,
+  },
+  pin_validation: {
+    title: "Upload rejected",
+    body: "The file or metadata did not pass upload checks. Fix the highlighted fields and retry.",
+    cta: "Fix the file or fields, then retry.",
+    retryable: true,
+  },
+  pin_failed: {
+    title: "Pinning failed",
+    body: "Metadata could not be pinned to IPFS. Your draft is preserved.",
+    cta: "Retry the upload.",
+    retryable: true,
+  },
   unknown: {
-    message:
-      "Something went wrong while processing the transaction. Please try again.",
+    title: "Something went wrong",
+    body: "Something went wrong while processing the transaction. Please try again.",
+    cta: "Retry, or expand the technical detail if you need to report the failure.",
     retryable: true,
   },
 };
@@ -97,7 +154,48 @@ function lowerText(error: unknown): string {
   return "";
 }
 
+function isPinConfigText(text: string): boolean {
+  return (
+    text.includes("pinata_jwt") ||
+    text.includes("pinning is not configured") ||
+    (text.includes("ipfs") && text.includes("not configured")) ||
+    (text.includes("pinata") && text.includes("not configured"))
+  );
+}
+
+function isPinFailureText(text: string): boolean {
+  return (
+    text.includes("pinata") ||
+    text.includes("ipfs pin") ||
+    text.includes("pin request") ||
+    text.includes("pinning failed") ||
+    text.includes("metadata upload failed")
+  );
+}
+
+function classifyPinError(error: unknown): TransactionErrorCategory | null {
+  if (error instanceof IpfsPinError) {
+    if (error.kind === "config") return "pin_config";
+    if (error.kind === "validation") return "pin_validation";
+    return "pin_failed";
+  }
+
+  const text = lowerText(error);
+  if (isPinConfigText(text)) return "pin_config";
+  if (
+    text.includes("upload") &&
+    (text.includes("mime") || text.includes("at most") || text.includes("too large"))
+  ) {
+    return "pin_validation";
+  }
+  if (isPinFailureText(text)) return "pin_failed";
+  return null;
+}
+
 function classify(error: unknown): TransactionErrorCategory {
+  const pinCategory = classifyPinError(error);
+  if (pinCategory) return pinCategory;
+
   const text = lowerText(error);
 
   if (
@@ -119,6 +217,15 @@ function classify(error: unknown): TransactionErrorCategory {
     (text.includes("freighter") && text.includes("not installed"))
   ) {
     return "wallet_unavailable";
+  }
+
+  if (
+    text.includes("alreadyvoted") ||
+    text.includes("already voted") ||
+    text.includes("#5016") ||
+    text.includes("error 5016")
+  ) {
+    return "already_voted";
   }
 
   if (
@@ -154,25 +261,27 @@ function classify(error: unknown): TransactionErrorCategory {
   }
 
   if (
-    text.includes("alreadyvoted") ||
-    text.includes("already voted") ||
-    text.includes("#5016") ||
-    text.includes("error 5016") ||
+    text.includes("send failed") ||
+    text.includes("sendtransaction") ||
+    text.includes("submission failed") ||
+    text.includes("failed to send") ||
+    text.includes("tx_insufficient_fee") ||
+    text.includes("txinsufficientfee") ||
+    text.includes("tx_failed") ||
+    text.includes("txfailed")
+  ) {
+    return "send_failed";
+  }
+
+  if (
     text.includes("hosterror") ||
     text.includes("traphost") ||
+    text.includes("invoke_host_function") ||
+    text.includes("host function") ||
     (text.includes("contract") && text.includes("error")) ||
     text.includes("insufficient")
   ) {
     return "contract_error";
-  }
-
-  if (
-    text.includes("send failed") ||
-    text.includes("sendtransaction") ||
-    text.includes("submission failed") ||
-    text.includes("failed to send")
-  ) {
-    return "send_failed";
   }
 
   if (
@@ -186,8 +295,30 @@ function classify(error: unknown): TransactionErrorCategory {
   return "unknown";
 }
 
+function catalogMessage(
+  category: TransactionErrorCategory,
+  error: unknown,
+): string {
+  const entry = TRANSACTION_ERROR_CATALOG[category];
+  if (
+    error instanceof IpfsPinError &&
+    (category === "pin_config" ||
+      category === "pin_validation" ||
+      category === "pin_failed")
+  ) {
+    const pinText = error.message.trim();
+    if (category === "pin_config") {
+      return pinText
+        ? `${pinText} Retrying will not help until the server is configured.`
+        : entry.body;
+    }
+    return pinText || entry.body;
+  }
+  return entry.body;
+}
+
 /**
- * Map an unknown transaction failure into a safe, actionable user message.
+ * Map an unknown transaction or pin failure into catalog copy.
  */
 export function mapTransactionError(
   error: unknown,
@@ -221,11 +352,29 @@ export function mapTransactionError(
     };
   }
   const category = classify(error);
-  const copy = USER_MESSAGES[category];
+  const copy = TRANSACTION_ERROR_CATALOG[category];
+  const message = catalogMessage(category, error);
+  const retryable =
+    error instanceof IpfsPinError ? error.retryable : copy.retryable;
   return {
     category,
-    message: copy.message,
-    retryable: copy.retryable,
+    code: category,
+    title: copy.title,
+    body: message,
+    cta: copy.cta,
+    message,
+    retryable,
     diagnostic: asDiagnostic(error),
+    showDetail: category === "unknown" && asDiagnostic(error) !== null,
   };
+}
+
+/** Map a pin/upload failure. Config errors stay distinct from wallet rejection. */
+export function mapPinError(error: unknown): MappedTransactionError {
+  return mapTransactionError(error);
+}
+
+/** Safe user-facing body for a transaction or pin failure. */
+export function transactionErrorMessage(error: unknown): string {
+  return mapTransactionError(error).message;
 }

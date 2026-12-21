@@ -7,16 +7,25 @@ import { communityOwnership, validateNewOwner, type OwnershipSimulation } from "
 import type { CommunityRegistryRecord } from "@/lib/community/types";
 import { AppButton } from "@/components/ui/AppButton";
 import { LiveStatus } from "@/components/ui/LiveStatus";
+import { mapTransactionError } from "@/lib/transactionErrors";
 
 type Props = { record: CommunityRegistryRecord; refresh: () => Promise<void> };
 
 function describeError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  if (/reject|declin|denied/i.test(message)) return "Wallet approval was declined. Your destination is still saved here; review it and try again.";
-  if (/auth|unauthorized/i.test(message)) return "This wallet is not authorized for that ownership step. Check the current and pending owners.";
-  if (/expired|past ledger/i.test(message)) return "The transfer expired. The current owner must start a new transfer.";
-  if (/fetch|network|rpc/i.test(message)) return "The Stellar network could not be reached. Check the wallet network and retry.";
-  return message || "Ownership request failed. Review the address and retry.";
+  const mapped = mapTransactionError(error);
+  if (mapped.category === "wallet_rejected") {
+    return "Wallet approval was declined. Your destination is still saved here; review it and try again.";
+  }
+  const text = (mapped.diagnostic ?? "").toLowerCase();
+  if (/auth|unauthorized/.test(text)) return "This wallet is not authorized for that ownership step. Check the current and pending owners.";
+  if (/expired|past ledger/.test(text)) return "The transfer expired. The current owner must start a new transfer.";
+  if (mapped.category === "rpc_unavailable" || /fetch|network|rpc/.test(text)) {
+    return "The Stellar network could not be reached. Check the wallet network and retry.";
+  }
+  if (mapped.category === "unknown") {
+    return "Ownership request failed. Review the address and retry.";
+  }
+  return mapped.message;
 }
 
 export function CommunityOwnershipSettings({ record, refresh }: Props) {

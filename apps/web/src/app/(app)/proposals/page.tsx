@@ -504,6 +504,8 @@ export default function ProposalsPage() {
             stage={proposeLifecycle.stage}
             operationLabel="Propose"
             error={proposeLifecycle.error}
+            errorDetail={proposeLifecycle.errorDetail}
+            showErrorDetail={proposeLifecycle.showErrorDetail}
             metadata={{
               transactionHash: proposeLifecycle.transactionHash,
               details: proposeLifecycle.outcomeKind

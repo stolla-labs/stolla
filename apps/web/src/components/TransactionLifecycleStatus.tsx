@@ -118,6 +118,9 @@ export type TransactionLifecycleStatusProps = {
   /** Concise label for the operation, e.g. "Mint", "Delegate", "Vote". */
   operationLabel?: string;
   error?: string | null;
+  /** Truncated diagnostic shown only for unknown failures. */
+  errorDetail?: string | null;
+  showErrorDetail?: boolean;
   metadata?: TransactionLifecycleMetadata;
   /** When false, idle still renders a compact ready state (default: hide idle). */
   showIdle?: boolean;
@@ -130,6 +133,8 @@ export function TransactionLifecycleStatus({
   stage: rawStage,
   operationLabel = "Transaction",
   error = null,
+  errorDetail = null,
+  showErrorDetail = false,
   metadata,
   showIdle = false,
 }: TransactionLifecycleStatusProps) {
@@ -189,6 +194,14 @@ export function TransactionLifecycleStatus({
               {error}
             </p>
           )}
+          {showErrorDetail && errorDetail ? (
+            <details className="mt-2 text-xs text-slate-400">
+              <summary className="cursor-pointer">Technical detail</summary>
+              <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono [overflow-wrap:anywhere]">
+                {errorDetail}
+              </pre>
+            </details>
+          ) : null}
         </div>
       </div>
 
