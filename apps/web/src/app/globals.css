@@ -164,3 +164,22 @@ h3 {
   background: var(--shell-disabled-bg);
   color: var(--shell-disabled-text);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .landing-reveal, .skeleton-fill, .animate-shimmer, .animate-pulse {
+    animation: none !important;
+    transition: none !important;
+  }
+  .landing-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+  .landing-scroll-progress-bar {
+    transform: none !important;
+    transition: none !important;
+    visibility: hidden;
+  }
+  .skeleton-fill { background-image: none !important; }
+}
