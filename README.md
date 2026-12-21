@@ -291,6 +291,7 @@ stolla/
 
 - [Proposal Metadata v1](docs/proposal-metadata-v1.md) defines the backwards-compatible Governor description envelope and fallback rules.
 
+- [Security policy and vulnerability reporting](SECURITY.md) explains how to report a vulnerability privately; the same guidance is served at `/security` in the app.
 - [PRD](docs/prd.md)
 - [Architecture](docs/architecture.md)
 - [ADRs](docs/adr/)

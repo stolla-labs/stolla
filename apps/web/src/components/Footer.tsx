@@ -8,6 +8,7 @@ const footerLinks = {
   ],
   resources: [
     { href: "/privacy", label: "Privacy & analytics", external: false },
+    { href: "/security", label: "Security", external: false },
     {
       href: "https://developers.stellar.org/docs/build/smart-contracts",
       label: "Soroban Docs",
