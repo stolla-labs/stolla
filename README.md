@@ -291,6 +291,8 @@ stolla/
 
 - [Proposal Metadata v1](docs/proposal-metadata-v1.md) defines the backwards-compatible Governor description envelope and fallback rules.
 
+- [Privileged action alerts](docs/privileged-action-alerts.md) lists Timelock and Treasury event fields and how to run the alert worker.
+
 - [PRD](docs/prd.md)
 - [Architecture](docs/architecture.md)
 - [ADRs](docs/adr/)

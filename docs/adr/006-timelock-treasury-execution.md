@@ -551,6 +551,8 @@ communities, and RPC event decoding.
    governed contract.
 6. Implement Guardian multisignature and bounded pause behavior.
 7. Add persistent event indexing and alerting for privileged actions.
+   The minimal consumer, event field list, and worker runbook are in
+   [privileged action alerts](../privileged-action-alerts.md).
 8. Complete the test matrix, issue #89 TTL coverage, adversarial integration
    tests, and an independent audit.
 9. Build proposal-policy decoding in the frontend so users can review assets,
