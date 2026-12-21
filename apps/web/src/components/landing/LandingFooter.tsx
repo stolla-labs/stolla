@@ -15,6 +15,7 @@ const PRODUCT_LINKS = [
 
 const RESOURCE_LINKS = [
   { href: "/privacy", label: "Privacy & analytics", internal: true },
+  { href: "/security", label: "Security", internal: true },
   { href: "https://stellar.org", label: "Stellar" },
   { href: "https://developers.stellar.org", label: "Developers" },
   {
