@@ -37,6 +37,11 @@ import { TransactionLifecycleStatus } from "@/components/TransactionLifecycleSta
 import { DiscoveryFreshnessBanner } from "@/components/DiscoveryFreshnessBanner";
 import { PartialHistoryNotice } from "@/components/PartialHistoryNotice";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
+import { useSubmissionGuard } from "@/hooks/useSubmissionGuard";
+import {
+  PROPOSE_COOLDOWN_ANNOUNCEMENT,
+  useProposeCooldown,
+} from "@/hooks/useProposeCooldown";
 import { contractIds as stellarContractIds } from "@/lib/stellar";
 import {
   hasProposalMetadataErrors,
@@ -76,6 +81,8 @@ export default function ProposalsPage() {
   );
   const [status, setStatus] = useState<ActionStatus | null>(null);
   const proposeLifecycle = useOperationLifecycle();
+  const proposeGuard = useSubmissionGuard();
+  const proposeCooldown = useProposeCooldown();
   const [stateFilter, setStateFilter] = useProposalStateQuery();
   const [states, setStates] = useState<Record<string, ProposalState | "unknown">>(
     {},
@@ -332,27 +339,54 @@ export default function ProposalsPage() {
       setStatus(null);
       return;
     }
-    if (proposeLifecycle.isInFlight || proposalSimulation.isSimulating) return;
+    if (
+      proposeLifecycle.isInFlight ||
+      proposalSimulation.isSimulating ||
+      proposeGuard.isPending ||
+      proposeCooldown.isActiveRef.current
+    ) {
+      return;
+    }
 
     const descriptionSnapshot = serializeProposalMetadata(draftSnapshot);
     setMetadataErrors({});
     setStatus(null);
-    await proposalSimulation.simulate({
+    const simulated = await proposalSimulation.simulate({
       address,
       description: descriptionSnapshot,
       signTransaction,
       actions: { targets: [address], functions: ["noop"], args: [[]] },
     });
+    // Cooldown after a failed simulate so threshold/duplicate retries cannot spam.
+    if (!simulated) {
+      proposeCooldown.start();
+    }
   }
 
   async function handleCreateProposal() {
-    if (!address || !proposalSimulation.transaction || proposeLifecycle.isInFlight) return;
+    if (
+      !address ||
+      !proposalSimulation.transaction ||
+      proposeLifecycle.isInFlight ||
+      proposeGuard.isPending ||
+      proposeCooldown.isActiveRef.current
+    ) {
+      return;
+    }
     const transaction = proposalSimulation.transaction;
     const draftSnapshot = { ...metadataDraft };
-    proposalSimulation.invalidate();
-    proposeLifecycle.reset();
 
-    const result = await proposeLifecycle.execute(async () => transaction);
+    const outcome = await proposeGuard.run(async () => {
+      proposalSimulation.invalidate();
+      proposeLifecycle.reset();
+      const result = await proposeLifecycle.execute(async () => transaction);
+      // Start cooldown after every real submit attempt, including failures.
+      proposeCooldown.start();
+      return result;
+    });
+
+    if (!outcome.started) return;
+    const result = outcome.value;
 
     if (!result.ok) {
       // Preserve entered metadata on rejection / RPC failure.
@@ -479,17 +513,40 @@ export default function ProposalsPage() {
               />
             </div>
           )}
-          <PreSubmitSummary simulation={proposalSimulation.simulation} onConfirm={() => void handleCreateProposal()} />
+          <PreSubmitSummary
+            simulation={proposalSimulation.simulation}
+            onConfirm={() => void handleCreateProposal()}
+            confirmDisabled={
+              proposeLifecycle.isInFlight ||
+              proposeGuard.isPending ||
+              proposeCooldown.isActive
+            }
+          />
           <AppButton
             tone="primary"
             onClick={() => void handleSimulateProposal()}
-            disabled={mainnetWritesBlocked() || !address || proposeLifecycle.isInFlight || proposalSimulation.isSimulating}
+            disabled={
+              mainnetWritesBlocked() ||
+              !address ||
+              proposeLifecycle.isInFlight ||
+              proposalSimulation.isSimulating ||
+              proposeGuard.isPending ||
+              proposeCooldown.isActive
+            }
             aria-describedby={
-              !address ? "create-proposal-disabled-reason" : undefined
+              !address
+                ? "create-proposal-disabled-reason"
+                : proposeCooldown.isActive
+                  ? "create-proposal-cooldown"
+                  : undefined
             }
             className="mt-3 w-full sm:w-auto"
           >
-            {proposalSimulation.isSimulating ? "Simulating…" : "Simulate proposal"}
+            {proposalSimulation.isSimulating
+              ? "Simulating…"
+              : proposeCooldown.isActive
+                ? "Wait to create…"
+                : "Simulate proposal"}
           </AppButton>
           <MainnetWriteGate />
           {!address && (
@@ -499,6 +556,14 @@ export default function ProposalsPage() {
             >
               Connect your wallet to create a proposal.
             </p>
+          )}
+          {proposeCooldown.isActive && (
+            <LiveStatus
+              id="create-proposal-cooldown"
+              className="mt-2 text-sm text-slate-300"
+            >
+              {PROPOSE_COOLDOWN_ANNOUNCEMENT}
+            </LiveStatus>
           )}
           <TransactionLifecycleStatus
             stage={proposeLifecycle.stage}

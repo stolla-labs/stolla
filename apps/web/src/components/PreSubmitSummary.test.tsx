@@ -30,6 +30,21 @@ describe("pre-submit summary", () => {
     expect(screen.getByText("Estimated fee 0.01 XLM")).toBeTruthy();
   });
 
+  it("keeps confirm disabled while an extra lock is active", () => {
+    const onConfirm = vi.fn();
+    render(
+      <PreSubmitSummary
+        simulation={{ ok: true, message: "Simulation succeeded." }}
+        onConfirm={onConfirm}
+        confirmDisabled
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Confirm" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it("shows decoded effects and a warning for an unrecognized call", () => {
     render(
       <PreSubmitSummary

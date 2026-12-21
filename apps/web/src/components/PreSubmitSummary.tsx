@@ -21,11 +21,14 @@ export function canConfirmPreSubmit(simulation: PreSubmitSimulation | null): boo
 export function PreSubmitSummary({
   simulation,
   onConfirm,
+  confirmDisabled = false,
 }: {
   simulation: PreSubmitSimulation | null;
   onConfirm: () => void;
+  /** Extra lock (cooldown / in-flight) so Confirm cannot open a second wallet prompt. */
+  confirmDisabled?: boolean;
 }) {
-  const enabled = canConfirmPreSubmit(simulation);
+  const enabled = canConfirmPreSubmit(simulation) && !confirmDisabled;
   return (
     <section aria-label="Pre-submit summary" className="mt-3 max-w-full rounded-lg border border-zinc-800 p-3 text-sm">
       <p>{simulation?.message ?? "Run a simulation before confirming."}</p>
