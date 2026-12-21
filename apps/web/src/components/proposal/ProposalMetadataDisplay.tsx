@@ -1,4 +1,5 @@
 import { parseProposalDescription } from "@/lib/proposal-metadata";
+import { ProposalDiscussionLink } from "./ProposalDiscussionLink";
 
 export function ProposalMetadataDisplay({ description }: { description: string }) {
   const parsed = parseProposalDescription(description);
@@ -28,17 +29,16 @@ export function ProposalMetadataDisplay({ description }: { description: string }
       <div className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-400">
         {metadata.body}
       </div>
-      {metadata.discussionUrl && (
-        <a
+      {metadata.discussionUrl ? (
+        <ProposalDiscussionLink
           href={metadata.discussionUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          referrerPolicy="no-referrer"
           className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-indigo-500/50 px-3 py-2 text-sm font-medium text-indigo-300 hover:bg-indigo-950/50"
-        >
-          Open discussion
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        />
+      ) : (
+        <p className="mt-4 text-sm text-slate-500" data-testid="discussion-empty-state">
+          No discussion is linked yet. Creators can attach a public HTTPS
+          discussion so voters can deliberate before they vote.
+        </p>
       )}
     </section>
   );
