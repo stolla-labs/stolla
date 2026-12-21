@@ -1,5 +1,7 @@
 "use client";
+import { Moderation } from "@/components/community/proposal-visibility";
 
+import { useWallet } from "@/context/WalletProvider";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ProposalDetailPage from "@/app/(app)/proposals/[id]/page";
@@ -18,6 +20,7 @@ export default function CommunityProposalDetailPage() {
     id: string;
     proposalId: string;
   }>();
+  const {address} = useWallet();
   const registry = useCommunityRegistry();
   const [community, setCommunity] = useState<CommunityView | null>(null);
   const [status, setStatus] = useState<
@@ -57,7 +60,10 @@ export default function CommunityProposalDetailPage() {
 
   if (community) {
     return (
-      <ProposalDetailPage proposalId={proposalId} community={community} />
+      <>
+        <Moderation record={community.record} viewer={address} proposal={proposalId}/>
+        <ProposalDetailPage proposalId={proposalId} community={community} />
+      </>
     );
   }
 

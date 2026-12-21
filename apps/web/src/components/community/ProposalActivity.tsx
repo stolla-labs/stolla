@@ -1,4 +1,5 @@
 "use client";
+import { useVisibility } from "@/components/community/proposal-visibility";
 
 import Link from "next/link";
 import { ProposalState } from "@/lib/bindings/community-governor/src";
@@ -67,8 +68,9 @@ export function ProposalActivity({
   const resolution = useCommunityProposals(governorContractId, ids, getReader);
 
   const isLoading = resolution.status === "loading";
+  const visibility = useVisibility(communityId);
   const entries =
-    resolution.status === "ready" ? resolution.entries : [];
+    resolution.status === "ready" ? resolution.entries.filter(visibility.visible) : [];
   const unavailable = resolution.status === "error";
   const hasErrorEntry = entries.some((e) => e.status === "error");
   const readyEntries = entries.filter(

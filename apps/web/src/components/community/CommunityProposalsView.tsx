@@ -1,4 +1,5 @@
 "use client";
+import { useVisibility } from "@/components/community/proposal-visibility";
 
 import Link from "next/link";
 import type { Community, CommunityRegistry } from "@/lib/community/types";
@@ -81,12 +82,14 @@ function CommunityProposalsPanel({
   proposalIds: string[];
   getReader?: ProposalReaderFactory;
 }) {
-  const resolution = useCommunityProposals(
+  const visibility = useVisibility(community.record.id);
+  const result = useCommunityProposals(
     community.record.governorContract,
     proposalIds,
     getReader,
   );
 
+  const resolution = result.status === "ready" ? {...result, entries: result.entries.filter(visibility.visible)} : result;
   const discoveryError =
     resolution.status === "ready" && resolution.error
       ? describeProposalDiscoveryError(resolution.error)
@@ -114,6 +117,7 @@ function CommunityProposalsPanel({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
+      {visibility.toggle}
       <CommunityBreadcrumbs
         communityId={community.record.id}
         communityName={community.metadata?.name ?? community.record.id}

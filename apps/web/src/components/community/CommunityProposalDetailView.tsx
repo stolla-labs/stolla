@@ -1,4 +1,5 @@
 "use client";
+import { Moderation } from "@/components/community/proposal-visibility";
 
 import type { Community, CommunityRegistry } from "@/lib/community/types";
 import { useRegistryCommunity } from "@/lib/community/useRegistryCommunity";
@@ -93,6 +94,8 @@ export function CommunityProposalDetailView({
   const community = resolution.result.community;
 
   return (
+    <>
+    <Moderation record={community.record} viewer={walletAddress} proposal={proposalId}/>
     <CommunityProposalDetailPanel
       community={community}
       proposalId={proposalId}
@@ -109,6 +112,7 @@ export function CommunityProposalDetailView({
       getActionRecord={getActionRecord}
       treasuryContractId={treasuryContractId}
     />
+    </>
   );
 }
 
