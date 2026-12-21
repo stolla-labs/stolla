@@ -27,6 +27,9 @@ vi.mock("@/context/WalletProvider", () => ({ useWallet: () => mocks.wallet }));
 vi.mock("@/components/community/CommunityMemberRoster", () => ({
   CommunityMemberRoster: () => <div data-testid="community-member-roster" />,
 }));
+vi.mock("@/components/community/CreatorAnalyticsPanel", () => ({
+  CreatorAnalyticsPanel: () => null,
+}));
 vi.mock("@/components/community/GuardianControls", () => ({
   GuardianControls: (props: unknown) => {
     mocks.guardianControlsProps(props);

@@ -25,6 +25,10 @@ vi.mock("@/components/community/CommunityMemberRoster", () => ({
   CommunityMemberRoster: () => <div data-testid="community-member-roster">Member Roster</div>,
 }));
 
+vi.mock("@/components/community/CreatorAnalyticsPanel", () => ({
+  CreatorAnalyticsPanel: () => null,
+}));
+
 import CommunityDetailPage from "@/app/(app)/communities/[id]/page";
 import {
   MOCK_ACCOUNT_CAROL,

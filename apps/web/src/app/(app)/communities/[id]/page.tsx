@@ -23,6 +23,7 @@ import {
 } from "@/lib/stellarExplorer";
 import { truncateMiddle } from "@/lib/truncate";
 import { CommunityMemberRoster } from "@/components/community/CommunityMemberRoster";
+import { CreatorAnalyticsPanel } from "@/components/community/CreatorAnalyticsPanel";
 import { GuardianControls } from "@/components/community/GuardianControls";
 import { readMetadataOverlay } from "@/lib/community/settings";
 import { useCommunityWatchlist } from "@/hooks/useCommunityWatchlist";
@@ -457,6 +458,14 @@ export default function CommunityDetailPage() {
       </div>
 
       <CommunityMemberRoster nftContractId={record.nftContract} />
+
+      <CreatorAnalyticsPanel
+        communityId={record.id}
+        owner={record.communityOwner}
+        nftContractId={record.nftContract}
+        governorContractId={record.governorContract}
+        createdAtLedger={record.createdAtLedger}
+      />
 
       <section
         aria-labelledby="registry-title"
