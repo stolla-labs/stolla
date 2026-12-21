@@ -14,6 +14,7 @@ const navItems = [
   { href: "/activity", label: "Your activity" },
   { href: "/community", label: "Legacy collection" },
   { href: "/proposals", label: "Proposals" },
+  { href: "/me", label: "Profile" },
 ];
 
 export function Header() {
@@ -98,6 +99,7 @@ export function Header() {
               {address ? (
                 <>
                   <div className="hidden items-center gap-2 sm:flex">
+                    <Link href="/me" className="text-sm text-indigo-300 hover:underline">My profile</Link>
                     <span
                       className="truncate text-xs text-shell-muted sm:max-w-[120px] md:max-w-[180px]"
                       title={address}
@@ -150,6 +152,14 @@ export function Header() {
                             Live
                           </span>
                         </div>
+                        <Link
+                          href="/me"
+                          role="menuitem"
+                          onClick={() => setIsMenuOpen(false)}
+                          className="mb-2 block w-full rounded-lg border border-shell-border px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-slate-800"
+                        >
+                          My profile
+                        </Link>
                         <button
                           type="button"
                           role="menuitem"

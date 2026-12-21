@@ -37,6 +37,7 @@ describe("Header", () => {
       connect: vi.fn(),
       disconnect,
       signTransaction: vi.fn(),
+      signMessage: vi.fn(),
       isConnecting: false,
       connectionError: null,
     } as ReturnType<typeof useWallet>);
@@ -73,6 +74,7 @@ describe("Header", () => {
       connect: vi.fn(),
       disconnect: vi.fn(),
       signTransaction: vi.fn(),
+      signMessage: vi.fn(),
       isConnecting: false,
       connectionError: null,
     } as ReturnType<typeof useWallet>);
@@ -107,6 +109,7 @@ describe("Header", () => {
       connect: vi.fn(),
       disconnect: vi.fn(),
       signTransaction: vi.fn(),
+      signMessage: vi.fn(),
       isConnecting: false,
       connectionError: null,
     } as ReturnType<typeof useWallet>);
