@@ -9,6 +9,7 @@ const COPY_FEEDBACK_MS = 2000;
 export interface CommunityInviteLinkBuilderProps {
   communityId: string;
   className?: string;
+  onCopied?: () => void;
 }
 
 /**
@@ -17,7 +18,11 @@ export interface CommunityInviteLinkBuilderProps {
  * see lib/community/invite.ts for why this is never a signed/privileged
  * token.
  */
-export function CommunityInviteLinkBuilder({ communityId, className }: CommunityInviteLinkBuilderProps) {
+export function CommunityInviteLinkBuilder({
+  communityId,
+  className,
+  onCopied,
+}: CommunityInviteLinkBuilderProps) {
   const [origin, setOrigin] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -41,6 +46,7 @@ export function CommunityInviteLinkBuilder({ communityId, className }: Community
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
+      onCopied?.();
     } catch {
       setCopied(false);
     }
