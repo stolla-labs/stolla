@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
 import { CommunityInviteLinkBuilder } from "@/components/community/CommunityInviteLinkBuilder";
+import { CreatorAnalyticsPanel } from "@/components/community/CreatorAnalyticsPanel";
 import { OwnerOnboardingRestore } from "@/components/community/OwnerOnboardingRestore";
 import { useWallet } from "@/context/WalletProvider";
 import { useCommunityRegistry } from "@/lib/community/CommunityRegistryProvider";
@@ -186,6 +187,14 @@ export default function CommunitySettingsPage() {
       <OwnerOnboardingRestore
         communityId={community.record.id}
         communityOwner={community.record.communityOwner}
+      />
+      <CreatorAnalyticsPanel
+        communityId={community.record.id}
+        owner={community.record.communityOwner}
+        nftContractId={community.record.nftContract}
+        governorContractId={community.record.governorContract}
+        createdAtLedger={community.record.createdAtLedger}
+        viewerAddress={address}
       />
     </div>
   );
