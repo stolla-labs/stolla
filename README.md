@@ -55,6 +55,9 @@ PINATA_JWT=<pinata-jwt>
 # Lower ledger boundary for proposal event discovery (Governor deploy ledger).
 # Example (testnet): NEXT_PUBLIC_GOVERNOR_START_LEDGER=1500000
 NEXT_PUBLIC_GOVERNOR_START_LEDGER=<governor-deploy-ledger>
+# Optional Telegram vote reminders. See docs/telegram-vote-reminders.md.
+# TELEGRAM_BOT_TOKEN=<bot-token>
+# TELEGRAM_BOT_USERNAME=<bot-username>
 ```
 
 `NEXT_PUBLIC_GOVERNOR_START_LEDGER` must be a positive integer. Use the ledger

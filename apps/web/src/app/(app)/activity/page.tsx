@@ -87,6 +87,11 @@ export default function ActivityPage() {
   return <div className="mx-auto w-full max-w-3xl px-4 py-10">
     <h1 className="text-2xl font-bold text-slate-100">Your activity</h1>
     <p className="mt-2 text-slate-400">Open votes and recent actions across your communities.</p>
+    <p className="mt-2 text-sm">
+      <Link href="/settings/reminders" className="text-indigo-300 underline hover:text-indigo-200">
+        Telegram vote reminders
+      </Link>
+    </p>
     {!address ? <div className="mt-6 rounded-xl border border-slate-800 bg-[#151b2b] p-5">
       <p className="text-slate-300">Connect your wallet to see activity in your communities.</p>
       <AppButton tone="primary" className="mt-3" onClick={() => void connect()} disabled={isConnecting}>{isConnecting ? "Connecting…" : "Connect wallet"}</AppButton>
