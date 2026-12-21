@@ -170,12 +170,14 @@ describe("community-scoped proposal history", () => {
     expect(mocks.createReadOnlyNftClient).toHaveBeenCalledWith(MOCK_NFT_CONTRACT_ID);
     fireEvent.click(action);
     expect(screen.getByRole("heading", { name: "Create proposal" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create proposal" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simulate proposal" })).toBeInTheDocument();
   });
 
   it("submits the first proposal to this community's Governor", async () => {
+    const sign = vi.fn().mockResolvedValue(undefined);
     const propose = vi.fn().mockResolvedValue({
-      sign: async () => undefined,
+      simulation: { transactionData: {}, minResourceFee: "100000" },
+      sign,
       send: async () => ({ result: Uint8Array.from(Array(32).fill(0xaa)), hash: "ab".repeat(32) }),
     });
     mocks.createGovernorClient.mockReturnValue({ propose });
@@ -188,9 +190,14 @@ describe("community-scoped proposal history", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Title (required)" }), { target: { value: "First decision" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Summary (required)" }), { target: { value: "Approve the first decision." } });
     fireEvent.change(screen.getByRole("textbox", { name: "Body (required)" }), { target: { value: "The community will vote on this decision." } });
-    fireEvent.click(screen.getByRole("button", { name: "Create proposal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
 
     await waitFor(() => expect(propose).toHaveBeenCalledOnce());
+    expect(await screen.findByText(/Estimated fee 0.01 XLM/)).toBeInTheDocument();
+    expect(screen.getByText(/Signaling vote only.*moves no funds/)).toBeInTheDocument();
+    expect(sign).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(mocks.createGovernorClient).toHaveBeenCalledWith(expect.objectContaining({
       contractId: FIRST_GOVERNOR,
       publicKey: "GWALLET",
@@ -198,6 +205,26 @@ describe("community-scoped proposal history", () => {
     expect(propose).toHaveBeenCalledWith(expect.objectContaining({ proposer: "GWALLET" }));
     await waitFor(() => expect(mocks.storeProposalIdFor).toHaveBeenCalledWith(FIRST_GOVERNOR, PROPOSAL_ID));
     expect(mocks.refresh).toHaveBeenCalledOnce();
+  });
+
+  it("blocks scoped confirmation when the Governor rejects simulation", async () => {
+    mocks.createGovernorClient.mockReturnValue({
+      propose: vi.fn().mockRejectedValue(new Error("HostError: Error(Contract, #5002)")),
+    });
+    mocks.useProposalDiscovery.mockReturnValue({
+      proposals: [], loading: false, error: null, empty: true, refresh: mocks.refresh,
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Create first proposal" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Title (required)" }), { target: { value: "First decision" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Summary (required)" }), { target: { value: "Approve the first decision." } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Body (required)" }), { target: { value: "The community will vote on this decision." } });
+    fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
+
+    expect(await screen.findByText(/delegated voting power to create this proposal/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Title (required)" })).toHaveValue("First decision");
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
   it("offers wallet connection when empty discovery succeeds but the wallet is disconnected", async () => {
@@ -216,6 +243,7 @@ describe("community-scoped proposal history", () => {
 
   it("offers scoped delegation when voting power is below the threshold", async () => {
     const delegate = vi.fn().mockResolvedValue({
+      simulation: { transactionData: {}, minResourceFee: "100000" },
       sign: async () => undefined,
       send: async () => ({ result: null, hash: "ab".repeat(32) }),
     });

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Buffer } from "buffer";
 import type { Community } from "@/lib/community/types";
 import { useWallet } from "@/context/WalletProvider";
-import { createGovernorClient, createNftClient, createReadOnlyNftClient, storeProposalIdFor } from "@/lib/contracts";
+import { createNftClient, createReadOnlyNftClient, storeProposalIdFor } from "@/lib/contracts";
 import { useOperationLifecycle } from "@/hooks/useOperationLifecycle";
 import { validateProposalMetadataDraft, hasProposalMetadataErrors, serializeProposalMetadata, type ProposalMetadataDraft, type ProposalMetadataErrors, type ProposalMetadataField } from "@/lib/proposal-metadata";
 import { ProposalMetadataFields } from "@/components/proposal/ProposalMetadataFields";
+import { PreSubmitSummary } from "@/components/PreSubmitSummary";
+import { useProposalSimulation } from "@/hooks/useProposalSimulation";
 import { TransactionLifecycleStatus } from "@/components/TransactionLifecycleStatus";
 import { CommunityWriteBlockedNotice } from "@/components/community/CommunityActivityBadge";
 import { AppButton } from "@/components/ui/AppButton";
@@ -39,6 +41,8 @@ export function ScopedProposalEmptyState({
   const [message, setMessage] = useState<string | null>(null);
   const delegation = useOperationLifecycle();
   const creation = useOperationLifecycle();
+  const simulationKey = JSON.stringify([address, community.record.governorContract, draft]);
+  const proposalSimulation = useProposalSimulation(simulationKey);
 
   const checkReadiness = useCallback(async (walletAddress: string) => {
     setReadiness({ address: walletAddress, status: "loading" });
@@ -76,13 +80,14 @@ export function ScopedProposalEmptyState({
   }
 
   function updateDraft(field: ProposalMetadataField, value: string) {
+    proposalSimulation.invalidate();
     setDraft((current) => ({ ...current, [field]: field === "discussionUrl" ? value || null : value }));
     setErrors((current) => ({ ...current, [field]: undefined, envelope: undefined }));
   }
 
-  async function createProposal() {
+  async function simulateProposal() {
     if (communityWriteBlockReason(community.activity)) return;
-    if (!address || !canPropose || creation.isInFlight) return;
+    if (!address || !canPropose || creation.isInFlight || proposalSimulation.isSimulating) return;
     const nextErrors = validateProposalMetadataDraft(draft);
     if (hasProposalMetadataErrors(nextErrors)) {
       setErrors(nextErrors);
@@ -90,19 +95,22 @@ export function ScopedProposalEmptyState({
     }
     setErrors({});
     setMessage(null);
-    creation.reset();
-    const description = serializeProposalMetadata(draft);
-    const result = await creation.execute(() => createGovernorClient({
-      publicKey: address,
-      signTransaction,
+    await proposalSimulation.simulate({
+      address,
       contractId: community.record.governorContract,
-    }).propose({
-      targets: [address],
-      functions: ["noop"],
-      args: [[]],
-      description,
-      proposer: address,
-    }));
+      description: serializeProposalMetadata(draft),
+      signTransaction,
+      actions: { targets: [address], functions: ["noop"], args: [[]] },
+    });
+  }
+
+  async function createProposal() {
+    if (communityWriteBlockReason(community.activity)) return;
+    if (!address || !canPropose || !proposalSimulation.transaction || creation.isInFlight) return;
+    const transaction = proposalSimulation.transaction;
+    proposalSimulation.invalidate();
+    creation.reset();
+    const result = await creation.execute(async () => transaction);
     if (!result.ok) return;
     const id = result.result;
     const idHex = id instanceof Uint8Array || Buffer.isBuffer(id)
@@ -159,8 +167,9 @@ export function ScopedProposalEmptyState({
         <div className="mt-4 border-t border-slate-700 pt-4">
           <h3 className="font-semibold text-slate-200">Create proposal</h3>
           <ProposalMetadataFields value={draft} errors={errors} onChange={updateDraft} />
-          <AppButton tone="primary" className="mt-3" onClick={() => void createProposal()} disabled={creation.isInFlight || Boolean(communityWriteBlockReason(community.activity))}>
-            {creation.isInFlight ? "Creating proposal…" : "Create proposal"}
+          <PreSubmitSummary simulation={proposalSimulation.simulation} onConfirm={() => void createProposal()} />
+          <AppButton tone="primary" className="mt-3" onClick={() => void simulateProposal()} disabled={creation.isInFlight || proposalSimulation.isSimulating || Boolean(communityWriteBlockReason(community.activity))}>
+            {proposalSimulation.isSimulating ? "Simulating…" : "Simulate proposal"}
           </AppButton>
           <TransactionLifecycleStatus stage={creation.stage} operationLabel="Propose" error={creation.error} />
         </div>

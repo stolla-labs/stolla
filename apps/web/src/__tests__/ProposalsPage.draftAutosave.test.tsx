@@ -147,6 +147,7 @@ describe("ProposalsPage draft autosave", () => {
     const proposalIdHex = "ab".repeat(32);
     mocks.createGovernorClient.mockReturnValue({
       propose: vi.fn().mockResolvedValue({
+        simulation: { transactionData: {}, minResourceFee: "100000" },
         sign: async () => {},
         send: async () => ({
           result: Uint8Array.from(Buffer.from(proposalIdHex, "hex")),
@@ -161,9 +162,11 @@ describe("ProposalsPage draft autosave", () => {
     await waitFor(() => expect(readProposalDraft(GOVERNOR)).not.toBeNull());
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Create proposal" }));
+      fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
     });
 
+    await waitFor(() => expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(readProposalDraft(GOVERNOR)).toBeNull(), { timeout: 3000 });
   });
 });
