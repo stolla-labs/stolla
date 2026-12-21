@@ -6,6 +6,7 @@
  * a truncated diagnostic for a collapsible detail control.
  */
 import { IpfsPinError } from "@/lib/ipfs/pin";
+import { mapProposeError } from "@/lib/proposals/proposeErrors";
 
 export const TRANSACTION_ERROR_CATEGORIES = [
   "wallet_rejected",
@@ -317,6 +318,33 @@ function catalogMessage(
   return entry.body;
 }
 
+function fromCatalog(
+  category: TransactionErrorCategory,
+  error: unknown,
+  overrides?: Partial<
+    Pick<MappedTransactionError, "message" | "body" | "retryable" | "showDetail">
+  >,
+): MappedTransactionError {
+  const copy = TRANSACTION_ERROR_CATALOG[category];
+  const message = overrides?.message ?? catalogMessage(category, error);
+  const retryable =
+    overrides?.retryable ??
+    (error instanceof IpfsPinError ? error.retryable : copy.retryable);
+  return {
+    category,
+    code: category,
+    title: copy.title,
+    body: overrides?.body ?? message,
+    cta: copy.cta,
+    message,
+    retryable,
+    diagnostic: asDiagnostic(error),
+    showDetail:
+      overrides?.showDetail ??
+      (category === "unknown" && asDiagnostic(error) !== null),
+  };
+}
+
 /**
  * Map an unknown transaction or pin failure into catalog copy.
  */
@@ -324,34 +352,53 @@ export function mapTransactionError(
   error: unknown,
   context?: "governor_propose",
 ): MappedTransactionError {
-  // Governor binding error codes are 5001–5004 and 5021. Match a complete
-  // code token so unrelated error numbers are never mistaken for a proposal error.
+  const category = classify(error);
+  if (category === "wallet_rejected" || category === "wallet_unavailable") {
+    return fromCatalog(category, error);
+  }
+
+  // Prefer plain-language Governor propose guidance (threshold, duplicate, auth).
+  const proposeMapped = mapProposeError(error);
+  if (proposeMapped) {
+    const proposeCategory: TransactionErrorCategory =
+      proposeMapped.kind === "simulation_auth"
+        ? "simulation_failed"
+        : "contract_error";
+    return fromCatalog(proposeCategory, error, {
+      message: proposeMapped.message,
+      body: proposeMapped.message,
+      retryable: proposeMapped.retryable,
+      showDetail: false,
+    });
+  }
+
+  // Remaining Governor binding codes (5003–5004, 5021) for propose context.
+  // Match a complete code token so unrelated error numbers are never mistaken.
   const text = lowerText(error);
   const proposalErrors: Record<string, string> = {
-    "5001": "A proposal with these actions and description already exists. Change the draft before retrying.",
-    "5002": "You need more delegated voting power to create this proposal.",
     "5003": "Add at least one proposal action before continuing.",
     "5004": "Proposal targets, functions, and arguments must have matching lengths.",
     "5021": "The proposal description is too long. Shorten the draft and retry.",
   };
-  const code = text.match(/(?:#|\berror\s*[:(]?\s*)(5001|5002|5003|5004|5021)\b/)?.[1];
+  const code = text.match(/(?:#|\berror\s*[:(]?\s*)(5003|5004|5021)\b/)?.[1];
   const named = Object.entries({
-    proposalalreadyexists: "5001",
-    insufficientproposervotes: "5002",
     emptyproposal: "5003",
     invalidproposallength: "5004",
     descriptiontoolong: "5021",
   }).find(([name]) => text.includes(name))?.[1];
-  const proposalMessage = context === "governor_propose" ? proposalErrors[code ?? named ?? ""] : undefined;
+  const proposalMessage =
+    context === "governor_propose"
+      ? proposalErrors[code ?? named ?? ""]
+      : undefined;
   if (proposalMessage) {
-    return {
-      category: "contract_error",
+    return fromCatalog("contract_error", error, {
       message: proposalMessage,
+      body: proposalMessage,
       retryable: false,
-      diagnostic: asDiagnostic(error),
-    };
+      showDetail: false,
+    });
   }
-  const category = classify(error);
+
   const copy = TRANSACTION_ERROR_CATALOG[category];
   const message = catalogMessage(category, error);
   const retryable =

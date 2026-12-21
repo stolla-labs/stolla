@@ -82,10 +82,12 @@ export function useProposalSimulation(key: string) {
           loading: false,
         });
       }
+      return true;
     } catch (error) {
       if (id === requestId.current) {
         setState({ key, summary: { ok: false, message: mapTransactionError(error, "governor_propose").message }, loading: false });
       }
+      return false;
     }
   }, [key]);
 

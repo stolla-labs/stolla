@@ -161,14 +161,40 @@ describe("mapTransactionError", () => {
 
   it.each([
     [5001, "already exists"],
-    [5002, "delegated voting power"],
+    [5002, "voting power"],
     [5003, "at least one proposal action"],
     [5004, "matching lengths"],
     [5021, "too long"],
   ])("explains Governor propose error #%i", (code, message) => {
     const mapped = mapTransactionError(new Error(`HostError: Error(Contract, #${code})`), "governor_propose");
     expect(mapped.category).toBe("contract_error");
-    expect(mapped.message).toContain(message);
+    expect(mapped.message).toMatch(new RegExp(message, "i"));
+    expect(mapped.code).toBe("contract_error");
+    expect(mapped.title).toBe(TRANSACTION_ERROR_CATALOG.contract_error.title);
+    expect(mapped.message).not.toContain("HostError");
+  });
+
+  it("maps Governor propose threshold, duplicate, and simulation-auth failures", () => {
+    const threshold = mapTransactionError(
+      new Error("HostError: Error(Contract, #5002) InsufficientProposerVotes"),
+    );
+    expect(threshold.category).toBe("contract_error");
+    expect(threshold.message).toMatch(/voting power/i);
+    expect(threshold.message).toMatch(/delegat/i);
+    expect(threshold.message).not.toContain("HostError");
+
+    const duplicate = mapTransactionError(
+      new Error("HostError: Error(Contract, #5001) ProposalAlreadyExists"),
+    );
+    expect(duplicate.category).toBe("contract_error");
+    expect(duplicate.message).toMatch(/already exists/i);
+
+    const auth = mapTransactionError(
+      new Error("simulation failed: HostError: Error(Auth, InvalidAction)"),
+    );
+    expect(auth.category).toBe("simulation_failed");
+    expect(auth.message).toMatch(/authorize/i);
+    expect(auth.message).toMatch(/wallet/i);
   });
 
   it("keeps unknown errors generic and flags collapsible detail", () => {

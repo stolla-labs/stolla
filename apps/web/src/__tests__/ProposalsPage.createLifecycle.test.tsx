@@ -40,6 +40,8 @@ vi.mock("@/hooks/useProposalDiscovery", () => ({
 
 import ProposalsPage from "@/app/(app)/proposals/page";
 import { serializeProposalMetadata } from "@/lib/proposal-metadata";
+import { PROPOSE_COOLDOWN_ANNOUNCEMENT } from "@/hooks/useProposeCooldown";
+import { PROPOSE_ERROR_COPY } from "@/lib/proposals/proposeErrors";
 
 const PROPOSAL_ID = "ab".repeat(32);
 
@@ -357,7 +359,9 @@ describe("ProposalsPage create lifecycle", () => {
     render(<ProposalsPage />);
     fillDescription("Keep my draft");
     fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
-    expect(await screen.findByText(/delegated voting power to create this proposal/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(PROPOSE_ERROR_COPY.threshold),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
     expect(screen.getByRole("textbox", { name: "Title (required)" })).toHaveValue("Keep my draft");
   });
@@ -457,5 +461,175 @@ describe("ProposalsPage create lifecycle", () => {
     expect(screen.getByText("Propose confirmed")).toBeInTheDocument();
     expect(screen.queryByText(/Propose failed/i)).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Title (required)" })).toHaveValue("");
+  });
+
+  it("starts a short cooldown after a submit attempt and announces it", async () => {
+    const propose = vi.fn().mockResolvedValue({
+      simulation: { transactionData: {}, minResourceFee: "100000" },
+      sign: async () => {
+        throw new Error("User rejected the request");
+      },
+      send: vi.fn(),
+    });
+    mocks.createGovernorClient.mockReturnValue({
+      propose,
+      proposal_state: vi.fn(),
+    });
+
+    render(<ProposalsPage />);
+    fillDescription("Retry later");
+    fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+    expect(
+      (await screen.findAllByText(/rejected the wallet request/i)).length,
+    ).toBeGreaterThanOrEqual(1);
+
+    const cooldownButton = await screen.findByRole("button", {
+      name: "Wait to create…",
+    });
+    expect(cooldownButton).toBeDisabled();
+    expect(cooldownButton).toHaveAttribute(
+      "aria-describedby",
+      "create-proposal-cooldown",
+    );
+    expect(screen.getByText(PROPOSE_COOLDOWN_ANNOUNCEMENT)).toBeInTheDocument();
+    expect(screen.getByText(PROPOSE_COOLDOWN_ANNOUNCEMENT)).toHaveAttribute(
+      "role",
+      "status",
+    );
+
+    fireEvent.click(cooldownButton);
+    expect(propose).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not start cooldown when metadata validation fails", async () => {
+    const propose = vi.fn();
+    mocks.createGovernorClient.mockReturnValue({
+      propose,
+      proposal_state: vi.fn(),
+    });
+
+    render(<ProposalsPage />);
+    ensureCreateOpen();
+    fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
+
+    expect(await screen.findByText("Title is required.")).toBeInTheDocument();
+    expect(propose).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Simulate proposal" }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByText(PROPOSE_COOLDOWN_ANNOUNCEMENT),
+    ).not.toBeInTheDocument();
+  });
+
+  it("maps Governor threshold failures to voting power and delegation guidance", async () => {
+    const propose = vi
+      .fn()
+      .mockRejectedValue(
+        new Error("HostError: Error(Contract, #5002) InsufficientProposerVotes"),
+      );
+    mocks.createGovernorClient.mockReturnValue({
+      propose,
+      proposal_state: vi.fn(),
+    });
+
+    render(<ProposalsPage />);
+    fillDescription("Need more votes");
+    fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
+
+    expect(
+      (await screen.findAllByText(PROPOSE_ERROR_COPY.threshold)).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("textbox", { name: "Title (required)" })).toHaveValue(
+      "Need more votes",
+    );
+    expect(screen.queryByText(/HostError/i)).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Wait to create…" }),
+    ).toBeDisabled();
+  });
+
+  it("maps duplicate proposal rejections to plain language", async () => {
+    const propose = vi
+      .fn()
+      .mockRejectedValue(
+        new Error("HostError: Error(Contract, #5001) ProposalAlreadyExists"),
+      );
+    mocks.createGovernorClient.mockReturnValue({
+      propose,
+      proposal_state: vi.fn(),
+    });
+
+    render(<ProposalsPage />);
+    fillDescription("Same draft");
+    fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
+
+    expect(
+      (await screen.findAllByText(PROPOSE_ERROR_COPY.duplicate)).length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it("maps simulation authorization failures to wallet guidance", async () => {
+    const propose = vi
+      .fn()
+      .mockRejectedValue(
+        new Error("simulation failed: HostError: Error(Auth, InvalidAction)"),
+      );
+    mocks.createGovernorClient.mockReturnValue({
+      propose,
+      proposal_state: vi.fn(),
+    });
+
+    render(<ProposalsPage />);
+    fillDescription("Auth draft");
+    fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
+
+    expect(
+      (await screen.findAllByText(PROPOSE_ERROR_COPY.simulation_auth)).length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it("keeps a second click from opening another wallet prompt", async () => {
+    const signGate = deferred<void>();
+    const sign = vi.fn(() => signGate.promise);
+    const propose = vi.fn().mockResolvedValue({
+      simulation: { transactionData: {}, minResourceFee: "100000" },
+      sign,
+      send: async () => ({
+        result: Uint8Array.from(Buffer.from(PROPOSAL_ID, "hex")),
+        hash: "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0",
+      }),
+    });
+    mocks.createGovernorClient.mockReturnValue({
+      propose,
+      proposal_state: vi.fn(),
+    });
+
+    render(<ProposalsPage />);
+    fillDescription();
+    fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled(),
+    );
+
+    const confirm = screen.getByRole("button", { name: "Confirm" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    expect(
+      await screen.findByText("Waiting for wallet approval…"),
+    ).toBeInTheDocument();
+    expect(sign).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      signGate.resolve();
+    });
+    expect(await screen.findByText("Propose confirmed")).toBeInTheDocument();
   });
 });

@@ -221,7 +221,11 @@ describe("community-scoped proposal history", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Body (required)" }), { target: { value: "The community will vote on this decision." } });
     fireEvent.click(screen.getByRole("button", { name: "Simulate proposal" }));
 
-    expect(await screen.findByText(/delegated voting power to create this proposal/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /You do not have enough voting power to create a proposal\. Delegate membership NFTs/i,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
     expect(screen.getByRole("textbox", { name: "Title (required)" })).toHaveValue("First decision");
     expect(mocks.refresh).not.toHaveBeenCalled();
