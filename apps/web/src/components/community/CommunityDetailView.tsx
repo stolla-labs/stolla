@@ -88,6 +88,13 @@ function CommunityDetailPanel({ community, guardianAdapter }: { community: Commu
       </dl>
 
       <AppLinkButton
+        href={`/communities/${community.record.id}/claim`}
+        tone="secondary"
+        className="mt-6 mr-3"
+      >
+        Claim membership
+      </AppLinkButton>
+      <AppLinkButton
         href={`/community/${community.record.id}/proposals`}
         tone="primary"
         className="mt-6"

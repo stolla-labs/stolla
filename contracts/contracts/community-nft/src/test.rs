@@ -6,7 +6,7 @@ use soroban_sdk::{
         Address as _, AuthorizedFunction, AuthorizedInvocation, Ledger as _, MockAuth,
         MockAuthInvoke,
     },
-    Address, Env, IntoVal, String, Symbol,
+    Address, Bytes, BytesN, Env, IntoVal, String, Symbol, Vec,
 };
 extern crate std;
 use stellar_governance::votes::{VotesClient, VotesStorageKey};
@@ -15,6 +15,117 @@ use stellar_tokens::non_fungible::NFTStorageKey;
 use crate::{
     CommunityNft, CommunityNftClient, DataKey, STORAGE_EXTEND_AMOUNT, STORAGE_TTL_THRESHOLD,
 };
+
+#[test]
+fn open_claim_is_member_authorized_capped_and_single_use() {
+    let e = Env::default();
+    let (owner, member, client) = setup(&e);
+    let other = Address::generate(&e);
+    let uri = String::from_str(&e, "ipfs://members/shared.json");
+    let empty = String::from_str(&e, "");
+    let proof = Vec::<BytesN<32>>::new(&e);
+
+    e.mock_all_auths();
+    assert_eq!(client.configure_claim(&None, &empty, &uri, &1), 1);
+    assert_eq!(client.get_claim_campaign().unwrap().cap, 1);
+
+    e.mock_auths(&[MockAuth {
+        address: &member,
+        invoke: &MockAuthInvoke {
+            contract: &client.address,
+            fn_name: "set_claim_active",
+            args: (&false,).into_val(&e),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(client.try_set_claim_active(&false).is_err());
+
+    e.mock_auths(&[MockAuth {
+        address: &owner,
+        invoke: &MockAuthInvoke {
+            contract: &client.address,
+            fn_name: "claim",
+            args: (&member, &proof).into_val(&e),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(client.try_claim(&member, &proof).is_err());
+    assert_eq!(client.balance(&member), 0);
+
+    e.mock_auths(&[MockAuth {
+        address: &member,
+        invoke: &MockAuthInvoke {
+            contract: &client.address,
+            fn_name: "claim",
+            args: (&member, &proof).into_val(&e),
+            sub_invokes: &[],
+        },
+    }]);
+    assert_eq!(client.claim(&member, &proof), 0);
+    assert_eq!(client.custom_token_uri(&0), uri);
+    assert!(client.has_claimed(&member));
+    assert!(client.try_claim(&member, &proof).is_err());
+    assert!(client.try_claim(&other, &proof).is_err());
+    assert_eq!(client.get_claim_campaign().unwrap().claimed, 1);
+
+    e.mock_all_auths();
+    assert_eq!(client.configure_claim(&None, &empty, &uri, &2), 2);
+    assert!(!client.has_claimed(&member));
+    client.set_claim_active(&false);
+    assert!(client.try_claim(&member, &proof).is_err());
+    client.set_claim_active(&true);
+    assert_eq!(client.claim(&member, &proof), 1);
+}
+
+#[test]
+fn allowlist_proof_and_expiry_are_enforced() {
+    let e = Env::default();
+    let (owner, member, client) = setup(&e);
+    let stranger = Address::generate(&e);
+    let uri = String::from_str(&e, "ipfs://members/shared.json");
+    let list_uri = String::from_str(&e, "ipfs://published-list");
+    let root = e.crypto().sha256(&member.to_string().to_bytes()).to_bytes();
+    let proof = Vec::<BytesN<32>>::new(&e);
+    e.mock_all_auths();
+    assert_eq!(client.configure_claim(&Some(root), &list_uri, &uri, &2), 1);
+    assert!(client.try_claim(&stranger, &proof).is_err());
+    assert_eq!(client.claim(&member, &proof), 0);
+    assert!(client.try_claim(&member, &proof).is_err());
+    let end = client.get_claim_campaign().unwrap().ends_at_ledger;
+    e.ledger().set_sequence_number(end);
+    assert!(client.try_claim(&stranger, &proof).is_err());
+    assert!(client.try_set_claim_active(&true).is_err());
+    assert_eq!(client.get_claim_campaign().unwrap().claimed, 1);
+    // Owner-only legacy mint remains independently available.
+    assert_eq!(client.mint(&owner, &uri), 1);
+}
+
+#[test]
+fn two_member_merkle_proof_rejects_a_different_wallet() {
+    let e = Env::default();
+    let (_, alice, client) = setup(&e);
+    let bob = Address::generate(&e);
+    let outsider = Address::generate(&e);
+    let alice_leaf = e.crypto().sha256(&alice.to_string().to_bytes()).to_bytes();
+    let bob_leaf = e.crypto().sha256(&bob.to_string().to_bytes()).to_bytes();
+    let (first, second) = if alice_leaf <= bob_leaf {
+        (&alice_leaf, &bob_leaf)
+    } else {
+        (&bob_leaf, &alice_leaf)
+    };
+    let mut pair = Bytes::new(&e);
+    pair.append(&first.to_bytes());
+    pair.append(&second.to_bytes());
+    let root = e.crypto().sha256(&pair).to_bytes();
+    let uri = String::from_str(&e, "ipfs://members/shared.json");
+    let list_uri = String::from_str(&e, "ipfs://two-members");
+    let mut alice_proof = Vec::new(&e);
+    alice_proof.push_back(bob_leaf);
+    e.mock_all_auths();
+    client.configure_claim(&Some(root), &list_uri, &uri, &2);
+    assert_eq!(client.claim(&alice, &alice_proof), 0);
+    assert!(client.try_claim(&outsider, &alice_proof).is_err());
+}
 
 const NFT_WASM: &[u8] = include_bytes!("../../community-factory/test_wasm/community_nft.wasm");
 

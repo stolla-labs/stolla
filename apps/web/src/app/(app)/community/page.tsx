@@ -488,6 +488,7 @@ export default function CommunityPage() {
             </section>
           )}
 
+          <div id="self-delegate" />
           {initialLoading ? (
             <section className="rounded-xl border border-slate-800 bg-[#151b2b] p-5">
               {/* Single loading announcement for the collection panel (#300). */}

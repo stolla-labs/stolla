@@ -364,6 +364,12 @@ export default function CommunityDetailPage() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <AppLinkButton
+          href={`/communities/${record.id}/claim`}
+          tone="secondary"
+        >
+          Claim membership
+        </AppLinkButton>
+        <AppLinkButton
           href={`/communities/${record.id}/proposals`}
           tone="primary"
         >
