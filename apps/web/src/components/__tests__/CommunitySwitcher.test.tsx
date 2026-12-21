@@ -69,6 +69,9 @@ describe("CommunitySwitcher", () => {
     const trigger = screen.getByRole("button");
     fireEvent.click(trigger);
     await screen.findByText("No communities are registered.");
+    const search = screen.getByRole("searchbox");
+    expect(search).toHaveFocus();
+    expect(fireEvent.keyDown(search, {key:"Tab", shiftKey:true})).toBe(false);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
