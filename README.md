@@ -96,6 +96,17 @@ Playwright starts the web app on an isolated local port and stops both the
 browser and server when the run completes. The smoke test does not require a
 wallet extension or configured contracts.
 
+To run only the invite deep-link spec (issue #642), which opens
+`/communities/<id>?invite=1` against injected registry fixtures and a mocked
+wallet, with no Friendbot, RPC, or wallet signature involved:
+
+```bash
+cd apps/web
+npx playwright test e2e/invite-deeplink.spec.ts
+```
+
+It also runs as part of `npm run test:e2e` and `npm run test:e2e:ci`.
+
 ## Contracts
 
 Build and test both Soroban contracts from the repository root:
