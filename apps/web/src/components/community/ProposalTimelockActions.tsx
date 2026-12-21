@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
 import type { TimelockCallResult } from "@/lib/timelock/client";
+import { mapTransactionError } from "@/lib/transactionErrors";
 import {
   deriveProposalExecution,
   type ProposalExecutionInput,
@@ -78,11 +79,7 @@ export function ProposalTimelockActions({
       setError(null);
       setDraftAction(null);
     } catch (submitError: unknown) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "The timelock action could not be submitted.",
-      );
+      setError(mapTransactionError(submitError).message);
     } finally {
       setPending(false);
     }

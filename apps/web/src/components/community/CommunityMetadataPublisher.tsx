@@ -12,7 +12,8 @@ import {
   type PublishStep,
 } from "@/lib/community/publishMetadata";
 import { formatBytes } from "@/lib/ipfs/limits";
-import { IpfsPinError, type IpfsPinClient } from "@/lib/ipfs/pin";
+import { type IpfsPinClient } from "@/lib/ipfs/pin";
+import { mapPinError } from "@/lib/transactionErrors";
 
 type Props = {
   draft: CommunityMetadataDraft;
@@ -26,7 +27,13 @@ type Props = {
 type PinStatus =
   | { kind: "idle" }
   | { kind: "pinning"; step: PublishStep }
-  | { kind: "error"; message: string; retryable: boolean };
+  | {
+      kind: "error";
+      message: string;
+      retryable: boolean;
+      diagnostic: string | null;
+      showDetail: boolean;
+    };
 
 const STEP_LABELS: Record<PublishStep, string> = {
   logo: "Pinning the logo image…",
@@ -38,18 +45,27 @@ function fileSignature(file: File | null): string {
   return file ? `${file.name}:${file.size}:${file.lastModified}` : "";
 }
 
-function describePinError(error: unknown): { message: string; retryable: boolean } {
-  if (error instanceof IpfsPinError) {
-    if (error.kind === "config") {
-      return {
-        message: `${error.message} Retrying will not help until the server is configured.`,
-        retryable: false,
-      };
-    }
-    return { message: error.message, retryable: error.retryable };
+function describePinError(error: unknown): {
+  message: string;
+  retryable: boolean;
+  diagnostic: string | null;
+  showDetail: boolean;
+} {
+  const mapped = mapPinError(error);
+  if (mapped.category === "unknown") {
+    return {
+      message: "Metadata could not be pinned. Please try again.",
+      retryable: true,
+      diagnostic: mapped.diagnostic,
+      showDetail: mapped.showDetail,
+    };
   }
-  const message = error instanceof Error ? error.message : String(error);
-  return { message: message || "Pinning failed.", retryable: true };
+  return {
+    message: mapped.message,
+    retryable: mapped.retryable,
+    diagnostic: mapped.diagnostic,
+    showDetail: mapped.showDetail,
+  };
 }
 
 /**
@@ -209,6 +225,14 @@ export function CommunityMetadataPublisher({
           className="mt-4 rounded-lg border border-rose-800/70 bg-rose-950/30 p-4 text-sm text-rose-200"
         >
           Pinning failed: {status.message} Your draft is preserved.
+          {status.showDetail && status.diagnostic ? (
+            <details className="mt-2 text-xs">
+              <summary className="cursor-pointer">Technical detail</summary>
+              <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono [overflow-wrap:anywhere]">
+                {status.diagnostic}
+              </pre>
+            </details>
+          ) : null}
         </LiveStatus>
       )}
       {published && (

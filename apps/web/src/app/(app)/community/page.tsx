@@ -14,7 +14,6 @@ import { getE2EBridge } from "@/lib/e2eMock";
 import { formatBytes, IPFS_UPLOAD_LIMITS } from "@/lib/ipfs/limits";
 import {
   createIpfsPinClient,
-  IpfsPinError,
   validateImageFile,
 } from "@/lib/ipfs/pin";
 import {
@@ -44,6 +43,7 @@ import { BatchMintPanel } from "@/components/community/BatchMintPanel";
 import { communityWriteBlockReason } from "@/lib/community/communityActivity";
 import { CommunityWriteBlockedNotice } from "@/components/community/CommunityActivityBadge";
 import { validateMintTokenUri } from "@/lib/community/mint-token-uri";
+import { mapPinError } from "@/lib/transactionErrors";
 import { emitAnalytics } from "@/lib/analytics";
 import { SelfDelegateCallout } from "@/components/community/SelfDelegateCallout";
 import { VotingPowerCompositionDisplay } from "@/components/community/VotingPowerCompositionDisplay";
@@ -66,22 +66,37 @@ type ActionStatus = {
 type PinState =
   | { kind: "idle" }
   | { kind: "pinning"; step: TokenPublishStep }
-  | { kind: "error"; message: string; retryable: boolean };
+  | {
+      kind: "error";
+      message: string;
+      retryable: boolean;
+      diagnostic: string | null;
+      showDetail: boolean;
+    };
 
 const IMAGE_ACCEPT = IPFS_UPLOAD_LIMITS.imageTypes.join(",");
 
-function describePinError(error: unknown): { message: string; retryable: boolean } {
-  if (error instanceof IpfsPinError) {
+function describePinError(error: unknown): {
+  message: string;
+  retryable: boolean;
+  diagnostic: string | null;
+  showDetail: boolean;
+} {
+  const mapped = mapPinError(error);
+  if (mapped.category === "unknown") {
     return {
-      message:
-        error.kind === "config"
-          ? `${error.message} Retrying will not help until the server is configured.`
-          : error.message,
-      retryable: error.retryable,
+      message: "Metadata could not be pinned. Please try again.",
+      retryable: true,
+      diagnostic: mapped.diagnostic,
+      showDetail: mapped.showDetail,
     };
   }
-  const message = error instanceof Error ? error.message : String(error);
-  return { message: message || "Pinning failed.", retryable: true };
+  return {
+    message: mapped.message,
+    retryable: mapped.retryable,
+    diagnostic: mapped.diagnostic,
+    showDetail: mapped.showDetail,
+  };
 }
 
 export default function CommunityPage() {
@@ -340,7 +355,13 @@ export default function CommunityPage() {
     // Guard the generated token_uri before wallet/simulation work (SEP-0050).
     const uriError = validateMintTokenUri(published.tokenUri);
     if (uriError) {
-      setPinState({ kind: "error", message: uriError, retryable: true });
+      setPinState({
+        kind: "error",
+        message: uriError,
+        retryable: true,
+        diagnostic: null,
+        showDetail: false,
+      });
       return;
     }
 
@@ -574,6 +595,8 @@ export default function CommunityPage() {
                 stage={delegationLifecycle.stage}
                 operationLabel="Delegate"
                 error={delegationLifecycle.error}
+                errorDetail={delegationLifecycle.errorDetail}
+                showErrorDetail={delegationLifecycle.showErrorDetail}
                 metadata={{
                   transactionHash: delegationLifecycle.transactionHash,
                   details: delegationLifecycle.outcomeKind
@@ -770,6 +793,14 @@ export default function CommunityPage() {
                 >
                   Metadata upload failed: {pinState.message} Your fields are
                   preserved.
+                  {pinState.showDetail && pinState.diagnostic ? (
+                    <details className="mt-2 text-xs">
+                      <summary className="cursor-pointer">Technical detail</summary>
+                      <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono [overflow-wrap:anywhere]">
+                        {pinState.diagnostic}
+                      </pre>
+                    </details>
+                  ) : null}
                   {pinState.retryable && (
                     <AppButton
                       tone="danger"
@@ -813,6 +844,8 @@ export default function CommunityPage() {
                 stage={mintLifecycle.stage}
                 operationLabel="Mint"
                 error={mintLifecycle.error}
+                errorDetail={mintLifecycle.errorDetail}
+                showErrorDetail={mintLifecycle.showErrorDetail}
                 metadata={{
                   transactionHash: mintLifecycle.transactionHash,
                   details: mintLifecycle.outcomeKind

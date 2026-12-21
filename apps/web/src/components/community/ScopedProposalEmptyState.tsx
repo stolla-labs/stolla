@@ -162,10 +162,22 @@ export function ScopedProposalEmptyState({
           <AppButton tone="primary" className="mt-3" onClick={() => void createProposal()} disabled={creation.isInFlight || Boolean(communityWriteBlockReason(community.activity))}>
             {creation.isInFlight ? "Creating proposal…" : "Create proposal"}
           </AppButton>
-          <TransactionLifecycleStatus stage={creation.stage} operationLabel="Propose" error={creation.error} />
+          <TransactionLifecycleStatus
+            stage={creation.stage}
+            operationLabel="Propose"
+            error={creation.error}
+            errorDetail={creation.errorDetail}
+            showErrorDetail={creation.showErrorDetail}
+          />
         </div>
       )}
-      <TransactionLifecycleStatus stage={delegation.stage} operationLabel="Delegate" error={delegation.error} />
+      <TransactionLifecycleStatus
+        stage={delegation.stage}
+        operationLabel="Delegate"
+        error={delegation.error}
+        errorDetail={delegation.errorDetail}
+        showErrorDetail={delegation.showErrorDetail}
+      />
       {message && <p role="status" className="mt-3 text-emerald-300">{message}</p>}
     </EmptyState>
   );

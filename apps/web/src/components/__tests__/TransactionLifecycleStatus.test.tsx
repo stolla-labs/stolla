@@ -141,6 +141,26 @@ describe("TransactionLifecycleStatus", () => {
     expect(screen.getByText("Idle")).toBeInTheDocument();
   });
 
+  it("shows a collapsible diagnostic for unknown failures", () => {
+    render(
+      <TransactionLifecycleStatus
+        stage="failure"
+        operationLabel="Mint"
+        error="Something went wrong while processing the transaction. Please try again."
+        errorDetail="weird opaque blob"
+        showErrorDetail
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Something went wrong while processing the transaction. Please try again.",
+      ),
+    ).toBeInTheDocument();
+    const detail = screen.getByText("Technical detail").closest("details");
+    expect(detail).not.toHaveAttribute("open");
+    expect(detail).toHaveTextContent("weird opaque blob");
+  });
+
   it("maps impossible stage values to the failure fallback", () => {
     render(
       <TransactionLifecycleStatus

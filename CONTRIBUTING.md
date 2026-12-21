@@ -173,6 +173,9 @@ is specified.
 - Keep pull requests scoped to a single concern (bug fix, feature, docs,
   refactor). If a change touches both contracts and the frontend, consider
   splitting it into separate PRs.
+- Map mint, propose, vote, deploy, and pin failures through the
+  [transaction error catalog](docs/transaction-error-catalog.md). Do not render
+  raw SDK/RPC `error.message` strings in the primary UI.
 - Run `npm run lint` and `npm run build` before opening a PR to catch
   TypeScript and ESLint issues early.
 

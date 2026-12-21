@@ -24,6 +24,8 @@ export type TransactionLifecycleOutcome =
       ok: false;
       kind: "wallet_rejected" | "send_failed" | "still_pending" | "simulation_failed";
       message: string;
+      diagnostic?: string | null;
+      showDetail?: boolean;
       transactionHash?: string | null;
     };
 
@@ -88,11 +90,17 @@ export async function runTransactionLifecycle({
     const mapped = mapTransactionError(error);
     onStage("failure");
 
+    const failure = {
+      diagnostic: mapped.diagnostic,
+      showDetail: mapped.showDetail,
+    };
+
     if (mapped.category === "wallet_rejected") {
       return {
         ok: false,
         kind: "wallet_rejected",
         message: mapped.message,
+        ...failure,
       };
     }
 
@@ -101,6 +109,7 @@ export async function runTransactionLifecycle({
         ok: false,
         kind: "still_pending",
         message: mapped.message,
+        ...failure,
       };
     }
 
@@ -109,6 +118,7 @@ export async function runTransactionLifecycle({
         ok: false,
         kind: "simulation_failed",
         message: mapped.message,
+        ...failure,
       };
     }
 
@@ -116,6 +126,7 @@ export async function runTransactionLifecycle({
       ok: false,
       kind: "send_failed",
       message: mapped.message,
+      ...failure,
     };
   }
 }

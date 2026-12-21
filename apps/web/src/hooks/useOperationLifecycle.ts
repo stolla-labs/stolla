@@ -22,6 +22,8 @@ export type OperationOutcomeKind =
 export function useOperationLifecycle() {
   const [stage, setStage] = useState<TransactionLifecycleStage>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [showErrorDetail, setShowErrorDetail] = useState(false);
   const [outcomeKind, setOutcomeKind] = useState<OperationOutcomeKind | null>(
     null,
   );
@@ -32,6 +34,8 @@ export function useOperationLifecycle() {
     inFlightRef.current = false;
     setStage("idle");
     setError(null);
+    setErrorDetail(null);
+    setShowErrorDetail(false);
     setOutcomeKind(null);
     setTransactionHash(null);
   }, []);
@@ -48,6 +52,8 @@ export function useOperationLifecycle() {
 
       inFlightRef.current = true;
       setError(null);
+      setErrorDetail(null);
+      setShowErrorDetail(false);
       setOutcomeKind(null);
       setTransactionHash(null);
 
@@ -65,10 +71,14 @@ export function useOperationLifecycle() {
         if (!result.ok) {
           setOutcomeKind(result.kind);
           setError(result.message);
+          setErrorDetail(result.diagnostic ?? null);
+          setShowErrorDetail(Boolean(result.showDetail));
           setTransactionHash(result.transactionHash ?? null);
         } else {
           setOutcomeKind(null);
           setError(null);
+          setErrorDetail(null);
+          setShowErrorDetail(false);
           setTransactionHash(result.transactionHash);
         }
 
@@ -83,6 +93,8 @@ export function useOperationLifecycle() {
   return {
     stage,
     error,
+    errorDetail,
+    showErrorDetail,
     outcomeKind,
     transactionHash,
     isInFlight: isPendingTransactionLifecycleStage(stage),
