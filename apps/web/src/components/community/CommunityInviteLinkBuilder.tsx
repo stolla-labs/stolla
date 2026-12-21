@@ -8,6 +8,7 @@ const COPY_FEEDBACK_MS = 2000;
 
 export interface CommunityInviteLinkBuilderProps {
   communityId: string;
+  owner?: string;
   className?: string;
   onCopied?: () => void;
 }
@@ -21,6 +22,7 @@ export interface CommunityInviteLinkBuilderProps {
 export function CommunityInviteLinkBuilder({
   communityId,
   className,
+  owner,
   onCopied,
 }: CommunityInviteLinkBuilderProps) {
   const [origin, setOrigin] = useState<string | null>(null);
@@ -46,6 +48,9 @@ export function CommunityInviteLinkBuilder({
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
+      if (owner) window.dispatchEvent(new CustomEvent("stolla:invite-copied",{
+        detail:{community:communityId,owner}
+      }));
       onCopied?.();
     } catch {
       setCopied(false);

@@ -748,7 +748,7 @@ export function CommunityDeploymentPanel({
             </AppLinkButton>
           </div>
           <div className="mt-4">
-            <CommunityInviteLinkBuilder communityId={expected.id} />
+            <CommunityInviteLinkBuilder owner={expected.communityOwner} communityId={expected.id} />
           </div>
         </section>
       )}

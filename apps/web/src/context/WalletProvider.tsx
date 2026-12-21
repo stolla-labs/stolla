@@ -1,4 +1,5 @@
 "use client";
+import { observeOwnerActions } from "@/lib/community/owner-audit";
 
 import {
   createContext,
@@ -156,6 +157,7 @@ function ensureKit() {
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
+  useEffect(()=>observeOwnerActions(address),[address]);
   const [walletNetwork, setWalletNetwork] = useState<string | null>(null);
   const [walletNetworkPassphrase, setWalletNetworkPassphrase] = useState<
     string | null

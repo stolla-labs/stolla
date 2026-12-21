@@ -472,6 +472,7 @@ export default function CommunityDetailPage() {
 
       <div className="mt-6" id="share-invite-link">
         <CommunityInviteLinkBuilder
+          owner={record.communityOwner}
           communityId={record.id}
           onCopied={() => {
             if (wallet?.address) {
