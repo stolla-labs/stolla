@@ -1,4 +1,5 @@
 "use client";
+import { useVisibility } from "@/components/community/proposal-visibility";
 
 import Link from "next/link";
 import { Buffer } from "buffer";
@@ -40,14 +41,17 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
     latestLedger,
     partialHistory = null,
   } = useProposalDiscovery(governorContract);
-  const proposals = useMemo(
+  const visibility = useVisibility(community.record.id);
+  const allProposals = useMemo(
     () =>
       Array.from(
         new Map(discovered.map((proposal) => [proposal.id, proposal])).values(),
       ),
     [discovered],
   );
-  const supersedeGraph = useMemo(() => graphFromProposals(proposals), [proposals]);
+  const { visible: isVisible } = visibility;
+  const proposals = useMemo(() => allProposals.filter(isVisible), [allProposals, isVisible]);
+  const supersedeGraph = useMemo(() => graphFromProposals(allProposals), [allProposals]);
   /* Only an unambiguous single replacement earns a marker in the list; a fork
      or a loop is explained on the proposal itself, where there is room for it. */
   const supersededByFor = useCallback(
@@ -162,6 +166,7 @@ function ScopedProposalHistory({ community }: { community: CommunityView }) {
         <span aria-hidden="true"> / </span>
         <span aria-current="page">Proposals</span>
       </nav>
+      {visibility.toggle}
 
       <h1 className="mt-5 break-words text-2xl font-bold text-slate-100">
         {communityName} proposals
