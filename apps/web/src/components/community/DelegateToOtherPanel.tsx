@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
+import { WalletIdentity } from "@/components/profile/WalletIdentity";
 import {
   clearRecentDelegates,
   loadRecentDelegates,
@@ -90,7 +91,7 @@ export function DelegateToOtherPanel({
           {currentDelegate
             ? currentDelegate === account
               ? "You (self)"
-              : currentDelegate
+              : <WalletIdentity address={currentDelegate} />
             : "None"}
         </span>
       </p>

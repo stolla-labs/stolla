@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { DelegateToOtherPanel } from "../DelegateToOtherPanel";
+import { truncateMiddle } from "@/lib/truncate";
+const profile = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock("@/lib/wallet-profile", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/wallet-profile")>(),
+  loadWalletProfile: profile.load,
+}));
 import {
   RECENT_DELEGATES_STORAGE_KEY,
   loadRecentDelegates,
@@ -30,11 +36,17 @@ function enter(value: string) {
 }
 
 describe("DelegateToOtherPanel", () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => { window.localStorage.clear(); profile.load.mockReset(); });
+
+  it("shows a saved delegate display name with a profile link", async () => {
+    profile.load.mockReturnValue({ displayName: "Ada", bio: "", avatarUri: "" });
+    setup();
+    expect(await screen.findByRole("link", { name: "Ada" })).toHaveAttribute("href", `/profile/${CURRENT}`);
+  });
 
   it("shows the current delegate before any change", () => {
     setup();
-    expect(screen.getByTestId("current-delegate")).toHaveTextContent(CURRENT);
+    expect(screen.getByTestId("current-delegate")).toHaveTextContent(truncateMiddle(CURRENT, 8, 6));
   });
 
   it("never reaches the wallet for an invalid address", () => {

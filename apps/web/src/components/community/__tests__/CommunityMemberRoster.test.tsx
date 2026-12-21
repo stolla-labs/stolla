@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
+const profile = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock("@/lib/wallet-profile", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/wallet-profile")>(),
+  loadWalletProfile: profile.load,
+}));
 
 vi.mock("@/context/WalletProvider", () => ({
   useWallet: vi.fn(() => ({ address: null })),
@@ -9,6 +14,16 @@ vi.mock("@/context/WalletProvider", () => ({
 import { CommunityMemberRoster } from "../CommunityMemberRoster";
 
 describe("CommunityMemberRoster", () => {
+  it("shows a saved display name and links the holder profile", async () => {
+    const address = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+    profile.load.mockReturnValue({ displayName: "Ada", bio: "", avatarUri: "" });
+    render(<CommunityMemberRoster nftContractId="CNFT_TEST" client={{
+      get_total_supply: vi.fn().mockResolvedValue({ result: 1n }),
+      owner_of: vi.fn().mockResolvedValue({ result: address }),
+    }} />);
+    expect(await screen.findByRole("link", { name: "Ada" })).toHaveAttribute("href", `/profile/${address}`);
+    profile.load.mockReset();
+  });
   it("renders empty roster without wallet connect", async () => {
     const mockClient = {
       get_total_supply: vi.fn().mockResolvedValue({ result: 0n }),

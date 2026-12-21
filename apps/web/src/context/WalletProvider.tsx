@@ -39,6 +39,7 @@ type WalletContextValue = {
   connect: () => Promise<void>;
   disconnect: () => void;
   signTransaction: SignTransaction;
+  signMessage: (message: string) => Promise<{ signedMessage: string; signerAddress?: string }>;
   isConnecting: boolean;
   connectionError: WalletConnectionError | null;
 };
@@ -317,6 +318,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     });
   }, [walletNetworkPassphrase]);
 
+  const signMessage = useCallback(async (message: string) => {
+    if (walletNetworkPassphrase && walletNetworkPassphrase !== activeNetwork.networkPassphrase) {
+      throw new Error("Wallet network does not match the application network.");
+    }
+    ensureKit();
+    return StellarWalletsKit.signMessage(message, {
+      address: address ?? undefined,
+      networkPassphrase: activeNetwork.networkPassphrase,
+    });
+  }, [address, walletNetworkPassphrase]);
+
   const value = useMemo(
     () => ({
       address,
@@ -325,6 +337,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       connect,
       disconnect,
       signTransaction,
+      signMessage,
       isConnecting,
       connectionError,
     }),
@@ -335,6 +348,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       connect,
       disconnect,
       signTransaction,
+      signMessage,
       isConnecting,
       connectionError,
     ],

@@ -56,7 +56,7 @@ export function MobileBottomNav() {
           </Link>
         ))}
         {address ? (
-          <Link href="/activity?view=account" aria-current={pathname === "/activity" && view === "account" ? "page" : undefined} className={itemClass(pathname === "/activity" && view === "account")}>
+          <Link href="/me" aria-current={pathname === "/me" ? "page" : undefined} className={itemClass(pathname === "/me")}>
             <NavIcon kind="account" />
             <span>Account</span>
           </Link>
