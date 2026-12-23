@@ -17,6 +17,7 @@ export type CommunityRegistryRecord = {
   governorContract: string;
   /** Present only for communities deployed with emergency Timelock support. */
   timelockContract?: string;
+  treasuryContract?: string;
   creator: string;
   communityOwner: string;
   createdAtLedger: number;

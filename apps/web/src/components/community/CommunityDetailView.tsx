@@ -1,5 +1,7 @@
 "use client";
 
+import { ContractDirectory } from "@/components/community/ContractDirectory";
+
 import { AppLinkButton } from "@/components/ui/AppLinkButton";
 import type { Community, CommunityRegistry } from "@/lib/community/types";
 import type { GuardianAdapter } from "@/lib/community/guardian";
@@ -74,18 +76,7 @@ function CommunityDetailPanel({ community, guardianAdapter }: { community: Commu
           <dt className="text-slate-500">Community ID</dt>
           <dd className="break-all font-mono text-slate-100">{community.record.id}</dd>
         </div>
-        <div>
-          <dt className="text-slate-500">Governor contract</dt>
-          <dd className="break-all font-mono text-slate-100">
-            {community.record.governorContract}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-slate-500">NFT contract</dt>
-          <dd className="break-all font-mono text-slate-100">
-            {community.record.nftContract}
-          </dd>
-        </div>
+        <ContractDirectory record={community.record} />
       </dl>
 
       <AppLinkButton
