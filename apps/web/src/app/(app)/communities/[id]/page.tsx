@@ -1,4 +1,5 @@
 "use client";
+import { SettingsHistory } from "@/components/community/SettingsHistory";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -417,6 +418,8 @@ export default function CommunityDetailPage() {
           />
         </dl>
       </section>
+
+      <SettingsHistory key={record.id} id={record.id} />
 
       <section
         aria-labelledby="governance-title"
