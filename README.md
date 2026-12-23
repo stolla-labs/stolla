@@ -1,6 +1,7 @@
 # Stolla
 
 NFT-gated DAO voting platform for Stellar project communities.
+[Contract event reference and decoded examples](docs/contract-events.md)
 
 ## Features
 
