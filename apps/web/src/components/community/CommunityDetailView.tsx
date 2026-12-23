@@ -1,6 +1,7 @@
 "use client";
 
 import { ContractDirectory } from "@/components/community/ContractDirectory";
+import { DeploymentExport } from "@/components/community/DeploymentExport";
 
 import { AppLinkButton } from "@/components/ui/AppLinkButton";
 import type { Community, CommunityRegistry } from "@/lib/community/types";
@@ -70,6 +71,8 @@ function CommunityDetailPanel({ community, guardianAdapter }: { community: Commu
           still accurate.
         </p>
       )}
+
+      <DeploymentExport community={community} />
 
       <dl className="mt-6 grid gap-3 rounded-xl border border-slate-800 bg-[#151b2b] p-5 text-sm sm:grid-cols-2">
         <div>

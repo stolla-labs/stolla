@@ -3,6 +3,7 @@ import { SettingsHistory } from "@/components/community/SettingsHistory";
 
 import { ContractDirectory } from "@/components/community/ContractDirectory";
 
+import { DeploymentExport } from "@/components/community/DeploymentExport";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -397,6 +398,8 @@ export default function CommunityDetailPage() {
           Membership actions
         </AppLinkButton>
       </div>
+
+      <DeploymentExport community={community} />
 
       <section
         aria-labelledby="contracts-title"

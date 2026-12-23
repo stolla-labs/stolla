@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`exports a stable public record even when the source gains private fields 1`] = `
+{
+  "communityId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "contracts": {
+    "factory": "factory",
+    "governor": "CB75DJBIYCVL6ZTPMRTXJE3Z2E73LQ46KEVKTDPWQ4XGWWIYOACVS6RW",
+    "nft": "CDBQG7HP5TRULYLH7ZYIDHM3WFQRQ7E7FYJ3ZWT2O6QBP3T5PKKSLKQ2",
+    "timelock": "lock",
+    "treasury": "vault",
+  },
+  "governance": {
+    "proposalThreshold": "1",
+    "quorum": "1",
+    "votingDelay": 1,
+    "votingPeriod": 100,
+  },
+  "metadata": {
+    "hash": "abababababababababababababababababababababababababababababababab",
+    "uri": "https://metadata.example/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json",
+  },
+  "network": "testnet",
+  "owner": "GBF7P3QLZPGMAO6D7RI2P3USML6URLTKXRCZNW2EA5I26DK5DU6RCRHK",
+  "schemaVersion": 1,
+  "wasmHashes": {
+    "governor": null,
+    "nft": null,
+  },
+}
+`;
