@@ -1,4 +1,5 @@
 "use client";
+import { SettingsHistory } from "@/components/community/SettingsHistory";
 
 import { ContractDirectory } from "@/components/community/ContractDirectory";
 
@@ -420,6 +421,8 @@ export default function CommunityDetailPage() {
           <ContractDirectory record={record} optionalOnly />
         </dl>
       </section>
+
+      <SettingsHistory key={record.id} id={record.id} />
 
       <section
         aria-labelledby="governance-title"

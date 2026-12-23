@@ -1,4 +1,6 @@
 "use client";
+import { readMetadataOverlay } from "@/lib/community/settings";
+import { publishChanges, summarize } from "@/lib/community/changes";
 import { appendAudit } from "@/lib/community/owner-audit";
 
 import Link from "next/link";
@@ -36,7 +38,7 @@ function draftFrom(name: string, description: string, symbol: string): Community
 export default function CommunitySettingsPage() {
   const params = useParams<{ id: string }>();
   const registry = useCommunityRegistry();
-  const { address } = useWallet();
+  const { address, signMessage } = useWallet();
   const [community, setCommunity] = useState<Community | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -51,8 +53,9 @@ export default function CommunitySettingsPage() {
     const result = await registry.get(params.id);
     if (result.status !== "found") return;
     setCommunity(result.community);
-    setName(result.community.metadata?.name ?? "");
-    setDescription(result.community.metadata?.description ?? "");
+    const existing = readMetadataOverlay(result.community.record.id);
+    setName(existing?.name ?? result.community.metadata?.name ?? "");
+    setDescription(existing?.description ?? result.community.metadata?.description ?? "");
   }, [params.id, registry]);
 
   useEffect(() => {
@@ -71,7 +74,7 @@ export default function CommunitySettingsPage() {
   }
 
   async function save() {
-    if (!community || !allowed) return;
+    if (!community || !allowed || !address) return;
     const draft = retainSettingsDraft({ name, description });
     setPinning(true);
     setError(null);
@@ -84,6 +87,10 @@ export default function CommunitySettingsPage() {
         null,
         createIpfsPinClient(),
       );
+      const previous = readMetadataOverlay(community.record.id) ?? community.metadata ?? { name: "", description: "" };
+      await publishChanges(community.record.id, {
+        actor: address, at: Date.now(), changes: summarize(previous, draft),
+      }, signMessage);
       writeMetadataOverlay(community.record.id, {
         name: draft.name,
         description: draft.description,
@@ -186,6 +193,7 @@ export default function CommunitySettingsPage() {
         {pinning ? "Pinning…" : "Update metadata"}
       </AppButton>
       <div className="mt-6">
+        <p className="text-sm text-slate-400">Saving changed fields requires signing a public summary of field names and character counts.</p>
         <OwnerAudit id={community.record.id} address={address} owner={owner}/>
         <CommunityInviteLinkBuilder owner={community.record.communityOwner} communityId={community.record.id} />
       </div>
