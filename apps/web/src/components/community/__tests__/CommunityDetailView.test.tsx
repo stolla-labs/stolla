@@ -14,7 +14,7 @@ vi.mock("@/context/WalletProvider", async () => {
   const WalletContext = React.createContext<unknown>(null);
   return {
     WalletContext,
-    useOptionalWallet: () => React.useContext(WalletContext),
+    useWallet: () => ({ address: null, signTransaction: vi.fn() }),    useOptionalWallet: () => React.useContext(WalletContext),
   };
 });
 

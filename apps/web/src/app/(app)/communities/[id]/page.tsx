@@ -1,5 +1,7 @@
 "use client";
 
+import { ContractDirectory } from "@/components/community/ContractDirectory";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -415,6 +417,7 @@ export default function CommunityDetailPage() {
             contractId={record.governorContract}
             onCopy={copyAddress}
           />
+          <ContractDirectory record={record} optionalOnly />
         </dl>
       </section>
 

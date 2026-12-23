@@ -141,6 +141,9 @@ export function parseRegistryRecord(
     id,
     nftContract,
     governorContract,
+    ...(typeof record.treasury_contract === "string" && /^C[A-Z2-7]{55}$/.test(record.treasury_contract)
+      ? { treasuryContract: record.treasury_contract }
+      : {}),
     ...(timelockContract ? { timelockContract } : {}),
     creator,
     communityOwner,
